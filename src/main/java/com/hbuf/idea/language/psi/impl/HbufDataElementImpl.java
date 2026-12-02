@@ -51,7 +51,8 @@ public abstract class HbufDataElementImpl extends ASTWrapperPsiElement implement
 
     @Override
     public @Nullable PsiElement getComment() {
-        PsiElement prev = getPrevSibling().getPrevSibling();
+        PsiElement sibling = getPrevSibling();
+        PsiElement prev = sibling == null ? null : sibling.getPrevSibling();
         if (prev instanceof PsiComment) {
             return prev;
         }

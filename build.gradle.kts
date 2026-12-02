@@ -4,31 +4,50 @@ plugins {
 }
 
 group = "com.hbuf.idea"
-version = "1.2.2.8"
+version = "1.3.0.1"
 
 repositories {
     mavenCentral()
 }
 
-// Configure Gradle IntelliJ Plugin
-// Read more: https://plugins.jetbrains.com/docs/intellij/tools-gradle-intellij-plugin.html
-intellij {
-    version.set("2024.1")
-    type.set("IC") // Target IDE Platform
+val localIdea = file(providers.gradleProperty("mcpIdePath").getOrElse("/opt/idea"))
 
-    plugins.set(listOf("org.intellij.plugins.markdown"))
+intellij {
+    localPath.set(localIdea.absolutePath)
+    configureDefaultDependencies.set(false)
+    instrumentCode.set(false)
+}
+
+dependencies {
+    compileOnly(fileTree(localIdea) {
+        include(
+            "lib/*.jar",
+            "plugins/markdown/lib/**/*.jar",
+            "plugins/mcpserver/lib/**/*.jar",
+            "plugins/platform-structureView-plugin/lib/**/*.jar",
+        )
+    })
+}
+
+tasks.compileJava {
+    val javac = listOf("jbr/bin/javac", "jbr/bin/javac.exe", "jbr/Contents/Home/bin/javac")
+        .map(localIdea::resolve).firstOrNull { it.isFile }
+        ?: throw GradleException("Set -PmcpIdePath to an IntelliJ IDEA 2026.2 installation that includes the JetBrains Runtime JDK.")
+    options.isFork = true
+    options.forkOptions.executable = javac.absolutePath
+    options.release.set(17)
+}
+
+sourceSets.main {
+    java.srcDir("src/main/gen")
 }
 
 tasks {
-
-    // Set the JVM compatibility versions
-    withType<JavaCompile> {
-        sourceCompatibility = "17"
-        targetCompatibility = "17"
+    buildSearchableOptions {
+        enabled = false
     }
-
     patchPluginXml {
-        sinceBuild.set("222")
+        sinceBuild.set("262")
         untilBuild.set("300.*")
     }
 
@@ -41,7 +60,5 @@ tasks {
     publishPlugin {
         token.set(System.getenv("PUBLISH_TOKEN"))
     }
-
-    sourceSets["main"].java.srcDirs("src/main/gen")
 
 }

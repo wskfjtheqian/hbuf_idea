@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <mcpServer.mcpToolsProvider implementation="com.hbuf.idea.language.mcp.HbufCodeToolset"/>
+    </extensions>
+</idea-plugin>

@@ -12,6 +12,7 @@
          on how to target different products -->
     <depends>com.intellij.modules.platform</depends>
     <depends>org.intellij.plugins.markdown</depends>
+    <depends optional="true" config-file="hbuf-mcp.xml">com.intellij.mcpServer</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Hbuf" implementationClass="com.hbuf.idea.language.HbufFileType" fieldName="INSTANCE"
