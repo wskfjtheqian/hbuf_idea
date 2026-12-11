@@ -1,5 +1,6 @@
 package com.hbuf.idea.language.mcp;
 
+import com.hbuf.idea.language.editor.HbufCodeInsertion;
 import com.hbuf.idea.language.generator.HbufCodeGenerator;
 import com.hbuf.idea.language.psi.HbufFile;
 import com.intellij.mcpserver.McpCallInfoKt;
@@ -9,6 +10,8 @@ import com.intellij.mcpserver.McpToolCategory;
 import com.intellij.mcpserver.McpToolDescriptor;
 import com.intellij.mcpserver.McpToolSchema;
 import com.intellij.mcpserver.McpToolsProvider;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
@@ -32,7 +35,9 @@ import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -50,20 +55,47 @@ public final class HbufCodeToolset implements McpToolsProvider {
     }
 
     private static List<McpTool> createTools() {
-        try {
-            return List.of(new GenerateCodeTool());
-        } catch (ReflectiveOperationException | LinkageError exception) {
-            LOG.warn("Could not register hbuf_generate_code with this version of the IntelliJ MCP Server", exception);
-            return List.of();
+        List<McpTool> registered = new ArrayList<>();
+        for (Mode mode : Mode.values()) {
+            try {
+                registered.add(new CodeTool(mode));
+            } catch (ReflectiveOperationException | LinkageError exception) {
+                LOG.warn("Could not register " + mode.toolName + " with this version of the IntelliJ MCP Server", exception);
+            }
+        }
+        return List.copyOf(registered);
+    }
+
+    private enum Mode {
+        GENERATE("hbuf_generate_code", "Generate Hbuf code",
+                "Generate Hbuf, Go, Vue, or SQL source from a data declaration in a project file. "
+                        + "Returns source artifacts without editing the project."),
+        INSERT("hbuf_insert_code", "Insert generated Hbuf code",
+                "Create or merge original generated Hbuf, Go, Vue, or SQL code using the project's Hbuf insertion settings. "
+                        + "Use this tool to apply the generator's output directly. "
+                        + "Requires confirmation in the desktop IDE. Returns the outcome and written paths.");
+
+        final String toolName;
+        final String title;
+        final String description;
+
+        Mode(String toolName, String title, String description) {
+            this.toolName = toolName;
+            this.title = title;
+            this.description = description;
         }
     }
 
-    private static final class GenerateCodeTool implements McpTool {
-        private static final String NAME = "hbuf_generate_code";
+    private record GeneratedCode(HbufFile source, String dataName, List<HbufCodeGenerator.Artifact> artifacts) {
+    }
+
+    private static final class CodeTool implements McpTool {
         private static final String CATEGORY = HbufCodeToolset.class.getName();
+        private final Mode mode;
         private final McpToolDescriptor descriptor;
 
-        private GenerateCodeTool() throws ReflectiveOperationException {
+        private CodeTool(Mode mode) throws ReflectiveOperationException {
+            this.mode = mode;
             var schema = new McpToolSchema(new JsonObject(Map.of(
                         "projectPath", stringParameter("Absolute path to the open IDEA project."),
                         "file", stringParameter("Path to the .hbuf file relative to the open project."),
@@ -74,11 +106,11 @@ public final class HbufCodeToolset implements McpToolsProvider {
                         "operations", stringListParameter("Omit to enable all operations or pass [] to enable none. "
                                 + "Supported operations: list, export, add, get, set, del, status.")
             )), Set.of("file", "dataName"), Map.of(), McpToolSchema.DEFAULT_DEFINITIONS_PATH);
-            descriptor = createDescriptor(schema);
+            descriptor = createDescriptor(mode, schema);
         }
 
         // Build 263 added optional display fields to both constructors.
-        private static McpToolDescriptor createDescriptor(McpToolSchema schema) throws ReflectiveOperationException {
+        private static McpToolDescriptor createDescriptor(Mode mode, McpToolSchema schema) throws ReflectiveOperationException {
             McpToolCategory category;
             try {
                 category = McpToolCategory.class.getConstructor(
@@ -90,21 +122,19 @@ public final class HbufCodeToolset implements McpToolsProvider {
                 ).newInstance("Hbuf", CATEGORY, false, false);
             }
 
-            String title = "Generate Hbuf code";
-            String description = "Generate Hbuf, Go, Vue, or SQL source from a data declaration in a project file. "
-                    + "Returns source artifacts without editing the project.";
-            String qualifiedName = CATEGORY + "." + NAME;
-            var annotations = new ToolAnnotations(null, true, null, null, null);
+            String qualifiedName = CATEGORY + "." + mode.toolName;
+            var annotations = mode == Mode.GENERATE ? new ToolAnnotations(null, true, null, null, null)
+                    : new ToolAnnotations(null, false, false, false, false);
             try {
                 return McpToolDescriptor.class.getConstructor(
                         String.class, String.class, String.class, String.class, McpToolCategory.class,
                         String.class, McpToolSchema.class, McpToolSchema.class, ToolAnnotations.class
-                ).newInstance(NAME, title, description, null, category, qualifiedName, schema, null, annotations);
+                ).newInstance(mode.toolName, mode.title, mode.description, null, category, qualifiedName, schema, null, annotations);
             } catch (NoSuchMethodException ignored) {
                 return McpToolDescriptor.class.getConstructor(
                         String.class, String.class, String.class, McpToolCategory.class,
                         String.class, McpToolSchema.class, McpToolSchema.class, ToolAnnotations.class
-                ).newInstance(NAME, title, description, category, qualifiedName, schema, null, annotations);
+                ).newInstance(mode.toolName, mode.title, mode.description, category, qualifiedName, schema, null, annotations);
             }
         }
 
@@ -121,19 +151,33 @@ public final class HbufCodeToolset implements McpToolsProvider {
                 String dataName = requireString(arguments.get("dataName"), "dataName");
                 List<String> targets = getStringList(arguments, "targets");
                 List<String> operations = getStringList(arguments, "operations");
+                var application = ApplicationManager.getApplication();
+                if (mode == Mode.INSERT && application.isHeadlessEnvironment()) {
+                    return McpToolCallResult.Companion.error(
+                            "hbuf_insert_code requires a desktop IDE window for confirmation.", null);
+                }
                 var executor = AppExecutorUtil.getAppExecutorService();
-                var result = CompletableFuture.supplyAsync(() -> findSource(project, file), executor)
+                var result = new CompletableFuture<McpToolCallResult>();
+                CompletableFuture.supplyAsync(() -> findSource(project, file), executor)
                         .thenCompose(source -> Promises.asCompletableFuture(
                                 ReadAction.nonBlocking(() -> generate(project, source, file, dataName, targets, operations))
                                         .withDocumentsCommitted(project)
                                         .expireWith(project)
                                         .submit(executor)))
-                        .exceptionally(exception -> {
-                            Throwable cause = exception instanceof CompletionException ? exception.getCause() : exception;
-                            if (cause instanceof IllegalArgumentException error) {
-                                return errorResult(error);
+                        .handle((generated, failure) -> {
+                            if (failure != null) {
+                                completeFailure(result, failure);
+                            } else if (!result.isDone()) {
+                                if (mode == Mode.INSERT) {
+                                    application.invokeLater(() -> reviewInsertion(project, generated, result), ModalityState.nonModal());
+                                } else {
+                                    result.complete(generatedResult(generated));
+                                }
                             }
-                            throw new CompletionException(cause);
+                            return null;
+                        }).exceptionally(failure -> {
+                            completeFailure(result, failure);
+                            return null;
                         });
                 return FutureKt.await(result, continuation);
             } catch (IllegalArgumentException error) {
@@ -207,12 +251,16 @@ public final class HbufCodeToolset implements McpToolsProvider {
         return virtualFile;
     }
 
-    private static McpToolCallResult generate(Project project, VirtualFile source, String file, String dataName,
-                                              @Nullable List<String> targets, @Nullable List<String> operations) {
+    private static GeneratedCode generate(Project project, VirtualFile source, String file, String dataName,
+                                          @Nullable List<String> targets, @Nullable List<String> operations) {
         if (!(PsiManager.getInstance(project).findFile(source) instanceof HbufFile hbufFile)) {
-            return errorResult(new IllegalArgumentException("Expected an Hbuf source file: " + file));
+            throw new IllegalArgumentException("Expected an Hbuf source file: " + file);
         }
-        var artifacts = HbufCodeGenerator.generate(hbufFile, dataName, targets, operations).stream()
+        return new GeneratedCode(hbufFile, dataName, HbufCodeGenerator.generate(hbufFile, dataName, targets, operations));
+    }
+
+    private static McpToolCallResult generatedResult(GeneratedCode generated) {
+        var artifacts = generated.artifacts().stream()
                 .map(artifact -> new JsonObject(Map.of(
                         "kind", JsonPrimitive(artifact.kind()),
                         "language", JsonPrimitive(artifact.language()),
@@ -221,6 +269,41 @@ public final class HbufCodeToolset implements McpToolsProvider {
                 .toList();
         var result = new JsonObject(Map.of("artifacts", new JsonArray(artifacts)));
         return McpToolCallResult.Companion.text(result.toString(), result);
+    }
+
+    private static void reviewInsertion(Project project, GeneratedCode generated, CompletableFuture<McpToolCallResult> result) {
+        if (result.isDone()) {
+            return;
+        }
+        try {
+            var outcome = project.isDisposed()
+                    ? new HbufCodeInsertion.Result(HbufCodeInsertion.Status.CANCELLED, List.of())
+                    : HbufCodeInsertion.confirmAndInsert(generated.source(), generated.dataName(), generated.artifacts(), null,
+                            () -> !result.isDone() && !project.isDisposed());
+            String message = switch (outcome.status()) {
+                case INSERTED -> "Inserted generated code.";
+                case CANCELLED -> "Insertion cancelled.";
+                case NO_TARGETS -> "Set target paths in the project's Hbuf Code Insertion Settings.";
+                case NO_CHANGES -> "The configured targets require no changes.";
+            };
+            var payload = new JsonObject(Map.of(
+                    "status", JsonPrimitive(outcome.status().name().toLowerCase(Locale.ROOT)),
+                    "message", JsonPrimitive(message),
+                    "files", new JsonArray(outcome.files().stream().map(path -> (JsonElement) JsonPrimitive(path)).toList())
+            ));
+            result.complete(McpToolCallResult.Companion.text(payload.toString(), payload));
+        } catch (RuntimeException failure) {
+            completeFailure(result, failure);
+        }
+    }
+
+    private static void completeFailure(CompletableFuture<McpToolCallResult> result, Throwable failure) {
+        Throwable cause = failure instanceof CompletionException ? failure.getCause() : failure;
+        if (cause instanceof IllegalArgumentException error) {
+            result.complete(errorResult(error));
+        } else {
+            result.completeExceptionally(cause);
+        }
     }
 
     private static McpToolCallResult errorResult(IllegalArgumentException error) {

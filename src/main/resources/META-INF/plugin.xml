@@ -9,7 +9,7 @@
     <ul>
         <li>Jump between Hbuf declarations and their generated Go and TypeScript code using editor gutter icons.</li>
         <li>Generate and preview Hbuf, Go, Vue, TypeScript, JSON, and SQL code from Hbuf data declarations.</li>
-        <li>Generate code from an AI client through the <code>hbuf_generate_code</code> MCP tool.</li>
+        <li>Generate code through the <code>hbuf_generate_code</code> MCP tool, or request insertion with IDE confirmation through <code>hbuf_insert_code</code>.</li>
     </ul>
     ]]></description>
 

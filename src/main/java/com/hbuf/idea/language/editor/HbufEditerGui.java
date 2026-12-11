@@ -5,7 +5,6 @@ import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufFile;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.colors.EditorColorsManager;
-import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.wm.WindowManager;
 import com.intellij.psi.util.PsiTreeUtil;
@@ -15,7 +14,6 @@ import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
-import com.intellij.ui.components.JBTextArea;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.WrapLayout;
 import org.jetbrains.annotations.NotNull;
@@ -181,18 +179,13 @@ public class HbufEditerGui extends JPanel {
             return;
         }
 
-        var project = file.getProject();
         try {
-            var destinations = HbufInsertionSettings.getInstance(project).getDestinations();
-            var plan = HbufCodeInserter.plan(file, listSelected, generatedArtifacts, destinations);
-            if (plan.isEmpty()) {
+            var result = HbufCodeInsertion.confirmAndInsert(file, listSelected, generatedArtifacts, this, () -> true);
+            if (result.status() == HbufCodeInsertion.Status.NO_TARGETS) {
                 Messages.showInfoMessage(this,
                         "Set a target file in Operations Settings for the code you want to insert.", "Insert Code");
-                return;
-            }
-            if (confirmInsertion(plan)) {
-                HbufCodeInserter.insert(project, plan);
-                var statusBar = WindowManager.getInstance().getStatusBar(project);
+            } else if (result.status() == HbufCodeInsertion.Status.INSERTED) {
+                var statusBar = WindowManager.getInstance().getStatusBar(file.getProject());
                 if (statusBar != null) {
                     statusBar.setInfo("Inserted generated code for " + listSelected);
                 }
@@ -200,59 +193,6 @@ public class HbufEditerGui extends JPanel {
         } catch (IllegalArgumentException e) {
             Messages.showErrorDialog(this, e.getMessage(), "Insert Code");
         }
-    }
-
-    private boolean confirmInsertion(List<HbufCodeInserter.Insertion> plan) {
-        var summary = new StringBuilder();
-        for (var insertion : plan) {
-            var mergeKind = HbufCodeInserter.mergeKind(insertion.artifact().kind());
-            String position = mergeKind != null ? mergeKind.summary : "Append at end of file";
-            if (!summary.isEmpty()) {
-                summary.append("\n\n");
-            }
-            summary.append(insertion.artifact().title()).append('\n').append(insertion.path());
-            if (insertion.hasChanges()) {
-                if (insertion.createsFile()) {
-                    summary.append(" · Create new file");
-                } else {
-                    summary.append(" · ").append(position).append(" (line ").append(insertion.line()).append(')');
-                }
-            } else {
-                summary.append(" · No changes");
-            }
-            if (!insertion.skipped().isEmpty()) {
-                summary.append("\nKept existing — ").append(String.join(", ", insertion.skipped()));
-            }
-        }
-        JBTextArea details = new JBTextArea(summary.toString(), Math.min(plan.size() * 3, 15), 62);
-        details.setEditable(false);
-        details.setLineWrap(true);
-        details.setWrapStyleWord(true);
-        details.setCaretPosition(0);
-
-        boolean hasChanges = plan.stream().anyMatch(HbufCodeInserter.Insertion::hasChanges);
-        return new DialogWrapper(this, true) {
-            {
-                if (hasChanges) {
-                    setTitle("Insert Generated Code for " + listSelected);
-                    setOKButtonText("Insert Code");
-                } else {
-                    setTitle("No New Code for " + listSelected);
-                    setCancelButtonText("Close");
-                }
-                init();
-            }
-
-            @Override
-            protected Action @NotNull [] createActions() {
-                return hasChanges ? super.createActions() : new Action[]{getCancelAction()};
-            }
-
-            @Override
-            protected JComponent createCenterPanel() {
-                return new JBScrollPane(details);
-            }
-        }.showAndGet();
     }
 
     private void showPreview(List<HbufCodeGenerator.Artifact> artifacts) {

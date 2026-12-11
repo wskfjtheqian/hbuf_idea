@@ -25,9 +25,11 @@ Vue Router 追加到现有路由数组。同名路由保留原定义，并在其
 | `${goPackage}` | 当前文件的 `package go` 值。其他语言可用相同写法，例如 `${tsPackage}`。 |
 | `${goPackagePath}` | 把包名中的 `.` 转成目录分隔符。例如 `billing.api` 变为 `billing/api`。 |
 
-## 通过 MCP 生成代码
+## 通过 MCP 生成和插入代码
 
 Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `hbuf_generate_code`。工具读取当前项目里的 `.hbuf` 文件和指定的 `data` 声明，并返回生成的源码。
+
+`hbuf_insert_code` 由插件直接生成和写入。AI 提供 Hbuf 文件、声明名和生成选项，目标路径从 **Generate Code → Settings…** 读取。IDEA 显示待写入的文件，确认后按 **Insert Code** 的规则创建或合并。工具返回状态和写入路径，整批修改可以在 IDEA 中一次撤销。
 
 ### 构建与安装
 
@@ -63,6 +65,12 @@ data User {
 连接 IDEA 的 MCP Server 后，向 AI 发送：
 
 > 请调用 `hbuf_generate_code`，为 `/home/dev/demo` 项目中 `schema/user.hbuf` 的 `User` 生成 SQL，并显示生成的建表语句。
+
+需要插入时，先在 **Settings…** 配好目标路径，再向 AI 发送：
+
+> 只调用 `hbuf_insert_code`，为 `/home/dev/demo` 项目中 `schema/user.hbuf` 的 `User` 插入 SQL，在 IDEA 中等待我确认。请报告工具返回的状态和写入路径。
+
+直接发送 MCP 请求时，使用下方的参数，把 `params.name` 改为 `hbuf_insert_code`。该工具需要正在运行的桌面 IDEA 来显示确认窗口。
 
 #### 直接发送 MCP 请求
 
@@ -122,3 +130,109 @@ data User {
 | `dataName` | 文件中的 `data` 声明名，区分大小写。必填。 |
 | `targets` | 产物类型，可选。`hbuf_server`、`hbuf_manage`、`hbuf_power`、`hbuf_id`、`go_server`、`go_manage`、`vue_list`、`vue_info`、`vue_route`、`vue_lang`、`sql`。省略时生成全部类型。 |
 | `operations` | 操作，可选。`list`、`export`、`add`、`get`、`set`、`del`、`status`。省略时启用全部操作，传入 `[]` 时不启用可选操作。 |
+
+#### 从 Data 到活动签到规则管理
+
+以 `/home/dev/1.e3game/server_dev` 为例。在桌面 IDEA 中打开这个项目，接好 MCP。若迁移文件尚未创建，先创建空的 `server/sql/activity_sign_in_rule.sql`，再在 **Generate Code → Settings…** 配置目标路径。
+
+| 产物类型 | 目标路径 |
+| --- | --- |
+| `hbuf_server` | `hbuf/${goPackage}.hbuf` |
+| `hbuf_manage` | `hbuf/${goPackage}.manage.hbuf` |
+| `hbuf_power` | `hbuf/power.hbuf` |
+| `hbuf_id` | `hbuf/id.hbuf` |
+| `go_server` | `server/internal/${goPackage}/internal/server/internal/${dataName}.go` |
+| `go_manage` | `server/internal/${goPackage}/internal/manage/internal/handler.go` |
+| `vue_list` | `manage/src/views/${goPackage}/${dataName}ListView.vue` |
+| `vue_info` | `manage/src/views/${goPackage}/${dataName}InfoView.vue` |
+| `vue_route` | `manage/src/router/index.ts` |
+| `vue_lang` | `manage/src/lang/zh-cn.json` |
+| `sql` | `server/sql/activity_sign_in_rule.sql` |
+
+**可复制给 AI 的完整提示词**
+
+````text
+在 server_dev 实现活动签到规则管理，支持列表、详情、新增、编辑和启停。
+列表按名称和状态筛选，按排序值升序分页。状态 0（禁用）是有效筛选值。
+名称去掉首尾空白后必须有值，排序不能小于 0。
+新规则默认禁用，普通编辑只改名称和排序，状态由启停操作更新。
+
+1. 在 hbuf/activity.hbuf 添加并保存下方声明。沿用文件已有的 package go = "activity" 和 public.hbuf 导入，保留其他声明和字段编号。
+
+```hbuf
+// 活动签到规则
+[ui:table="true"; form="true"]
+[db:insert="self"; change="self"; get="self"; list="self"]
+data ActivitySignInRule {
+    // 规则 ID
+    [db:name="id"; key="true"]
+    [ui:table="text"; form="number"; onlyRead="true"]
+    [lang:zhCn="规则 ID"]
+    int64? sign_in_rule_id = 1
+
+    // 规则名称
+    [db:]
+    [ui:table="text"; form="text"]
+    [lang:zhCn="规则名称"]
+    string? name = 2
+
+    // 排序
+    [db:]
+    [ui:table="text"; form="number"]
+    [lang:zhCn="排序"]
+    int32? sort = 3
+
+    // 状态
+    [db:]
+    [ui:table="tag"; form="menu"; onlyRead="true"]
+    [lang:zhCn="状态"]
+    Status? status = 4
+
+    // 创建时间
+    [db:]
+    [ui:onlyRead="true"]
+    [lang:zhCn="创建时间"]
+    date? create_time = 5
+}
+```
+
+2. 保存后调用一次 hbuf_insert_code，使用项目设置里的路径，等待我在 IDEA 里确认。以下是完整的 MCP 请求。
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "hbuf_insert_code",
+    "arguments": {
+      "projectPath": "/home/dev/1.e3game/server_dev",
+      "file": "hbuf/activity.hbuf",
+      "dataName": "ActivitySignInRule",
+      "targets": [
+        "hbuf_server", "hbuf_manage", "hbuf_power", "hbuf_id",
+        "go_server", "go_manage", "vue_list", "vue_info", "vue_route", "vue_lang", "sql"
+      ],
+      "operations": ["list", "get", "add", "set", "status"]
+    }
+  }
+}
+```
+
+工具返回 inserted 时，记录 files 里的写入路径并继续。
+遇到取消、错误或没有配置目标路径时，报告结果，等我处理后再继续。
+
+3. 用 build_hbuf.sh 中的 Go 和管理端 TypeScript 两条生成命令更新 server/pkg/hbuf 和 manage/src/hbuf，再补齐业务代码。
+   - 沿用 Activity 模块的 ID 生成方式，在 Server 和 NewServer 中接入 IdTypeActivitySignInRuleId。
+   - 在 Go 服务端落实新增默认禁用、名称和排序校验，补齐列表筛选与分页。
+   - 核对管理端 RPC 绑定和 AdminPower 权限，复用已有绑定，补齐缺少的处理逻辑。
+   - 将 Vue 列表的名称和状态筛选传给接口，补齐表单校验、保存后的列表刷新和启停反馈。
+   - 保留已有实现和用户修改。必须修改生成块时，列出原因和最小改动，等我确认。
+
+4. 验证业务行为。
+   - 如果补齐业务时调整了 Hbuf 请求定义，再更新一次相关派生代码。
+   - 核对 SQL 迁移文件与生成的 Go DbName() 和字段定义。本例若生成 _activity_sign_in_rule，
+     以 Go 的 activity_sign_in_rule 为准列出表名调整。数据库迁移留待确认后执行。
+   - 在 server 运行 go test ./internal/activity/...，在 manage 运行 yarn build。
+   - 报告修改的文件、补齐的业务规则、验证结果和剩余问题。
+````
