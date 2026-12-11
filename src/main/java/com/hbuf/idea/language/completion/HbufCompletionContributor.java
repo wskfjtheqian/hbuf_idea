@@ -9,6 +9,9 @@ import org.jetbrains.annotations.NotNull;
 
 public class HbufCompletionContributor extends CompletionContributor {
     public HbufCompletionContributor() {
+        extend(CompletionType.BASIC, PlatformPatterns.psiElement(HbufTypes.STRINGREGEXP)
+                .withParent(HbufStringElement.class), new HbufAnnotationValueCompletion());
+
         extend(CompletionType.BASIC, PlatformPatterns.psiElement(HbufTypes.IDENT)
                         .withParent(HbufFile.class),
                 new CompletionProvider<>() {

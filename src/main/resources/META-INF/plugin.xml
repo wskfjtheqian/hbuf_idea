@@ -53,6 +53,7 @@
                 language="Hbuf"
                 implementationClass="com.hbuf.idea.language.completion.HbufCompletionContributor"/>
         <editorTypedHandler implementationClass="com.hbuf.idea.language.HbufTypedHandler"/>
+        <typedHandler implementation="com.hbuf.idea.language.completion.HbufAnnotationTypedHandler"/>
 
         <defaultLiveTemplates file="/liveTemplates/hbuf.xml"/>
         <liveTemplateContext implementation="com.hbuf.idea.language.template.HbufEverywhereContext"/>

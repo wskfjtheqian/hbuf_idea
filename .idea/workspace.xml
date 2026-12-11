@@ -1,34 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="AgentSessionsTreeProjectOrder">{}</component>
-  <component name="AirCodeReview"><![CDATA[{
-  "review": {
-    "session": {
-      "workspaceId": {
-        "value": "/home/dev/2.hbuf/hbuf_idea"
+  <component name="AirCodeReview">{
+  &quot;review&quot;: {
+    &quot;session&quot;: {
+      &quot;workspaceId&quot;: {
+        &quot;value&quot;: &quot;/home/dev/2.hbuf/hbuf_idea&quot;
       },
-      "localSessionIdentity": {
-        "projectDirectory": "/home/dev/2.hbuf/hbuf_idea",
-        "localSessionId": "local:3e8c0cc2-b71f-423e-8066-f2a18e6dabe7"
+      &quot;localSessionIdentity&quot;: {
+        &quot;projectDirectory&quot;: &quot;/home/dev/2.hbuf/hbuf_idea&quot;,
+        &quot;localSessionId&quot;: &quot;local:3e8c0cc2-b71f-423e-8066-f2a18e6dabe7&quot;
       }
     },
-    "agentId": "codex"
+    &quot;agentId&quot;: &quot;codex&quot;
   }
-}]]></component>
+}</component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/VelocityUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/VelocityUtil.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufCompletionContributor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufCompletionContributor.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufSqlEnums.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufSqlEnums.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -109,41 +105,41 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Gradle.hbuf_idea [buildPlugin].executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.hbuf_idea [clean].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.hbuf_idea [runIde].executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.hbuf_idea [setupDependencies].executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.go.formatter.settings.were.checked&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.go.migrated.go.modules.settings&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master__edit&quot;,
-    &quot;go.import.settings.migrated&quot;: &quot;true&quot;,
-    &quot;go.sdk.automatically.set&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.1.0.zip&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
-    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
-    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Gradle.hbuf_idea [buildPlugin].executor": "Debug",
+    "Gradle.hbuf_idea [clean].executor": "Run",
+    "Gradle.hbuf_idea [runIde].executor": "Debug",
+    "Gradle.hbuf_idea [setupDependencies].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.go.formatter.settings.were.checked": "true",
+    "RunOnceActivity.go.migrated.go.modules.settings": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "master__edit",
+    "go.import.settings.migrated": "true",
+    "go.sdk.automatically.set": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.1.0.zip",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Project",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
+    "run.code.analysis.last.selected.profile": "pProject Default",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "show.migrate.to.gradle.popup": "false",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RunManager" selected="Gradle.hbuf_idea [runIde]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
@@ -588,9 +584,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(template): 修改模板中的组件引用和查询参数&#10;&#10;- 将 InputLangChange 组件替换为 InputChange 组件&#10;- 更新列表页面的排序字段设置方式&#10;- 优化详情页面的路由参数传递逻辑" />
-    <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法&#10;&#10;- 将 HbufAnnotationListElementImpl 的递归遍历改为直接返回注解字段列表&#10;- 将 HbufAnnotationValuesElementImpl 的字符串值获取改为迭代 HbufString 列表&#10;- 将 HbufDataFieldsElementImpl 的数据字段获取改为返回数据字段声明列表&#10;- 将 HbufEnumFieldsElementImpl 的枚举字段获取改为返回枚举字段声明列表&#10;- 将 HbufServerFuncsElementImpl 的函数获取改为返回函数声明列表&#10;- 更新 BNF 规则以使用重复语法替代递归结构&#10;- 添加 Hbuf 语言的词法分析器实现&#10;- 更新项目版本从 1.1.1.2 到 1.2.1.0" />
-    <MESSAGE value="fix(template): 修正模板中的变量命名错误&#10;&#10;- 将 Function 模板中的 $SELECTION$Reps 修改为 $SELECTION$Resp&#10;- 将 Manage.go.vm 中的 reps 变量名修改为 resp&#10;- 统一了响应对象的变量命名规范" />
     <MESSAGE value="fix(parser): 修复注释获取逻辑并更新模板变量命名&#10;&#10;- 修复了 PSI 元素注释获取时父节点查找的问题&#10;- 将 liveTemplates 中函数声明的返回类型从 Reps 统一改为 Resp&#10;- 更新了 Go 模板中变量名从 reps 改为 resp 以保持一致性&#10;- 项目版本号从 1.2.1.0 更新到 1.2.1.2" />
     <MESSAGE value="feat(manage): 更新验证字段配置&#10;&#10;- 修改模板中的验证注释格式&#10;- 添加字段变更跟踪功能支持&#10;- 更新数据请求结构定义方式" />
     <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法" />
@@ -613,7 +606,10 @@
     <MESSAGE value="fix(quickfix): assign unused IDs to duplicate data fields&#10;&#10;- Find the lowest available ID within the 16-bit range and offer the fix only when the current ID is duplicated&#10;- Replace the ID in the current file’s write command, without moving the editor caret" />
     <MESSAGE value="fix(quickfix): assign unused IDs to duplicate data fields&#10;&#10;- Find the first available ID within the 16-bit range and replace only duplicate IDs&#10;- Disable the fix when the element or its containing data declaration is invalid&#10;- Run the replacement as a file-scoped write command" />
     <MESSAGE value="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared" />
+    <MESSAGE value="feat(editor): insert generated code into project files&#10;&#10;- Configure target paths, preview insertion plans, and write generated artifacts with undo support&#10;- Merge Hbuf declarations, Go server methods, Vue routes and language JSON while preserving existing entries&#10;- Generate SQL enum metadata and escape JSON and SQL string values&#10;- Document insertion settings and path variables" />
+    <MESSAGE value="feat(mcp): add confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review generated changes in the IDE, insert them with undo support, and return status and written paths&#10;- Reuse the insertion flow in the Generate Code panel and document MCP insertion setup and usage" />
+    <MESSAGE value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

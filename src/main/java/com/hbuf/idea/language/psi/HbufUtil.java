@@ -6,6 +6,7 @@ import com.hbuf.idea.language.HbufFileType;
 import com.hbuf.idea.language.HbufLanguage;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.NlsSafe;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -367,6 +368,56 @@ public class HbufUtil {
         return false;
     }
 
+
+    public static String getEnumFieldDescription(CharSequence source, HbufEnumFieldElement member) {
+        var range = member.getTextRange();
+        String leading = leadingComment(source, range.getStartOffset());
+        if (!leading.isEmpty()) {
+            return leading;
+        }
+        int end = range.getEndOffset();
+        int newline = StringUtil.indexOf(source, '\n', end);
+        String trailing = source.subSequence(end, newline < 0 ? source.length() : newline).toString().stripLeading();
+        if (trailing.startsWith("//") && !trailing.substring(2).isBlank()) {
+            return trailing.substring(2).strip();
+        }
+        for (var annotation : PsiTreeUtil.findChildrenOfAnyType(member, HbufAnnotationElement.class)) {
+            if ("lang".equals(annotation.getName())) {
+                for (var field : annotation.getFields()) {
+                    if ("zhCn".equals(field.getName())) {
+                        for (String value : field.getValues()) {
+                            String label = StringUtil.unescapeStringCharacters(StringUtil.unquoteString(value)).strip();
+                            if (!label.isEmpty()) {
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String leadingComment(CharSequence source, int offset) {
+        int start = StringUtil.lastIndexOf(source, '\n', 0, offset) + 1;
+        if (!source.subSequence(start, offset).toString().isBlank()) {
+            return "";
+        }
+        var lines = new ArrayDeque<String>();
+        while (start > 0) {
+            int previous = StringUtil.lastIndexOf(source, '\n', 0, start - 1) + 1;
+            String line = source.subSequence(previous, start - 1).toString().strip();
+            if (!line.startsWith("//")) {
+                break;
+            }
+            String comment = line.substring(2).strip();
+            if (!comment.isEmpty()) {
+                lines.addFirst(comment);
+            }
+            start = previous;
+        }
+        return String.join(" ", lines);
+    }
 
     // 判断指定注解的值
     public static boolean checkAnnotationValue(PsiElement psiElement, String annotationName, String fieldName) {
