@@ -2,11 +2,16 @@ package internal
 
 import (
 	"context"
+	"server/pkg/hbuf/${goPackage}"
+#if (${genList} == true && ${goPackage} != "public")
+	"server/pkg/hbuf/public"
+#end
 	"server/pkg/utils"
-	"server/pkg/utils"
+#if (${genAdd} == true)
 	"time"
 
 	"github.com/wskfjtheqian/hbuf_golang/pkg/hsql"
+#end
 )
 
 func NewServer(app utils.App) ${goPackage}.${util.upperFirst(${goPackage})}Server {

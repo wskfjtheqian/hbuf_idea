@@ -38,6 +38,14 @@ public class HbufUtil {
     );
 
 
+    public static Map<String, String> getPackageNames(HbufFile file) {
+        Map<String, String> packages = new LinkedHashMap<>();
+        for (var declaration : PsiTreeUtil.findChildrenOfAnyType(file, HbufPackageElement.class)) {
+            packages.put(declaration.getIdent().getText(), declaration.getString().getText().replace("\"", ""));
+        }
+        return packages;
+    }
+
     public static HbufNameElement createNameElement(Project project, String name) {
         PsiFile file = PsiFileFactory.getInstance(project).createFileFromText("fileName", HbufLanguage.INSTANCE, "enum " + name + "{}");
         if (file instanceof HbufFile) {

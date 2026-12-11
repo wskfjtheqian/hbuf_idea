@@ -1,5 +1,30 @@
 # Hbuf IntelliJ 插件
 
+## 将生成的代码插入项目文件
+
+1. 打开 `.hbuf` 文件的 **Generate Code** 页签，选择 `data` 声明和所需的 Operations。
+2. 点击 **Settings…**，在 **New Files** 或 **Existing Files** 分组填写目标路径。项目内的 `.hbuf` 文件共用一套路径规则，留空的产物会跳过。
+3. Vue ListPage、Vue InfoPage 和 Go Server 创建新文件。Hbuf Server、Manage、Power、Id、Vue Router 和 Vue Lang 按现有文件结构合并。SQL 追加到现有文件末尾。
+4. 点击 **Insert Code…**，核对待创建或修改的文件，再确认写入。整个操作可以一次撤销。
+
+创建新文件时会一并创建缺少的目录。目标路径已有文件时，整批操作会停止。Go Server 写入同包的新文件时，会复用同包已有的实现和类型，只生成缺少的方法和必要的导入。
+
+合并 Hbuf Server 时，新 RPC 从现有最大 ID 继续编号，新增请求和响应类型放在文件末尾。Go Manage 的新方法追加到现有文件末尾，缺少的导入补到导入区。确认窗口列出保留的同名方法和类型。
+
+Power 合并到目标文件的 `Power` 或 `AdminPower` 枚举，Id 合并到 `IdType`。同名枚举项保留原值，新枚举项从现有最大 ID 加一开始编号。
+
+Vue Router 追加到现有路由数组。同名路由保留原定义，并在其子路由数组里补充缺少的项。同一层级的同路径路由也保留原定义。Vue Lang 递归合并 JSON 键，保留已有值。目标文件已有 `nav` 对象时，语言项合并到该对象。
+
+例如，Vue ListPage 路径 `manage/src/views/${goPackage}/${dataName}ListView.vue` 会为 `package go = "activity"` 中的 `data ActivityRecord` 创建 `manage/src/views/activity/ActivityRecordListView.vue`。同一个 `.hbuf` 中的不同数据声明可以共用这条规则。
+
+| 路径变量 | 值 |
+| --- | --- |
+| `${file}` | 当前 Hbuf 文件名，去掉最后的 `.hbuf`。例如 `activity.manage`。 |
+| `${fileName}` | 当前 Hbuf 文件的完整名称，例如 `activity.manage.hbuf`。 |
+| `${dataName}` | 当前选中的 `data` 声明名，例如 `ActivityRecord`。 |
+| `${goPackage}` | 当前文件的 `package go` 值。其他语言可用相同写法，例如 `${tsPackage}`。 |
+| `${goPackagePath}` | 把包名中的 `.` 转成目录分隔符。例如 `billing.api` 变为 `billing/api`。 |
+
 ## 通过 MCP 生成代码
 
 Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `hbuf_generate_code`。工具读取当前项目里的 `.hbuf` 文件和指定的 `data` 声明，并返回生成的源码。

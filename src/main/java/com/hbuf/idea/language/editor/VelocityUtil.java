@@ -1,6 +1,16 @@
 package com.hbuf.idea.language.editor;
 
+import com.fasterxml.jackson.core.io.JsonStringEncoder;
+
 public class VelocityUtil {
+    public String jsonQuote(String text) {
+        return '"' + new String(JsonStringEncoder.getInstance().quoteAsString(text)) + '"';
+    }
+
+    public String sqlQuote(String text) {
+        return "'" + text.replace("\\", "\\\\").replace("'", "''") + "'";
+    }
+
     //首字母小写
     public String lowerFirst(String str) {
         if (str == null || str.isEmpty()) {

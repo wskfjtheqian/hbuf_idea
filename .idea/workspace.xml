@@ -1,13 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="AgentSessionsTreeProjectOrder">{}</component>
+  <component name="AirCodeReview"><![CDATA[{
+  "review": {
+    "session": {
+      "workspaceId": {
+        "value": "/home/dev/2.hbuf/hbuf_idea"
+      },
+      "localSessionIdentity": {
+        "projectDirectory": "/home/dev/2.hbuf/hbuf_idea",
+        "localSessionId": "local:3e8c0cc2-b71f-423e-8066-f2a18e6dabe7"
+      }
+    },
+    "agentId": "codex"
+  }
+}]]></component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/quickfix/DataFieldIdQuickFix.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/quickfix/DataFieldIdQuickFix.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/VelocityUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/VelocityUtil.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -123,7 +144,7 @@
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
 }</component>
-  <component name="RunManager" selected="Gradle.hbuf_idea [buildPlugin]">
+  <component name="RunManager" selected="Gradle.hbuf_idea [runIde]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
         <option name="executionName" />
@@ -206,8 +227,8 @@
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Gradle.hbuf_idea [buildPlugin]" />
         <item itemvalue="Gradle.hbuf_idea [runIde]" />
+        <item itemvalue="Gradle.hbuf_idea [buildPlugin]" />
         <item itemvalue="Gradle.hbuf_idea [clean]" />
       </list>
     </recent_temporary>
@@ -567,9 +588,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: 添加bytes类型支持" />
-    <MESSAGE value="fix: 修改字段获取方法为FieldsByName" />
-    <MESSAGE value="fix(template): 修改模板中的组件引用和查询参数&#10;&#10;- 将 InputLangChange 组件替换为 InputChange 组件&#10;- 更新列表页面的排序字段设置方式&#10;- 优化详情页面的路由参数传递逻辑&#10;- 移除 workspace.xml 中的无用配置项&#10;- 更新最近运行任务的顺序和统计信息" />
     <MESSAGE value="fix(template): 修改模板中的组件引用和查询参数&#10;&#10;- 将 InputLangChange 组件替换为 InputChange 组件&#10;- 更新列表页面的排序字段设置方式&#10;- 优化详情页面的路由参数传递逻辑" />
     <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法&#10;&#10;- 将 HbufAnnotationListElementImpl 的递归遍历改为直接返回注解字段列表&#10;- 将 HbufAnnotationValuesElementImpl 的字符串值获取改为迭代 HbufString 列表&#10;- 将 HbufDataFieldsElementImpl 的数据字段获取改为返回数据字段声明列表&#10;- 将 HbufEnumFieldsElementImpl 的枚举字段获取改为返回枚举字段声明列表&#10;- 将 HbufServerFuncsElementImpl 的函数获取改为返回函数声明列表&#10;- 更新 BNF 规则以使用重复语法替代递归结构&#10;- 添加 Hbuf 语言的词法分析器实现&#10;- 更新项目版本从 1.1.1.2 到 1.2.1.0" />
     <MESSAGE value="fix(template): 修正模板中的变量命名错误&#10;&#10;- 将 Function 模板中的 $SELECTION$Reps 修改为 $SELECTION$Resp&#10;- 将 Manage.go.vm 中的 reps 变量名修改为 resp&#10;- 统一了响应对象的变量命名规范" />
@@ -592,7 +610,10 @@
     <MESSAGE value="feat(psi): 为注解字符串添加导航引用并处理空声明&#10;&#10;- 为数据库表、服务方法和枚举值字符串添加可解析、可重命名的 PSI 引用及导航高亮&#10;- 为枚举和服务体缺失字段列表时返回空集合" />
     <MESSAGE value="feat(navigation): 在生成代码与 Hbuf 声明间添加导航&#10;&#10;- 为数据、枚举和服务声明及成员建立 Go、TypeScript 生成代码导航&#10;- 注册生成代码行标记，并将插件版本升至 1.3.1.0&#10;- 更新 ListPage 模板以直接解构并调用 `useLocale` 的 `t`" />
     <MESSAGE value="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors" />
-    <option name="LAST_COMMIT_MESSAGE" value="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors" />
+    <MESSAGE value="fix(quickfix): assign unused IDs to duplicate data fields&#10;&#10;- Find the lowest available ID within the 16-bit range and offer the fix only when the current ID is duplicated&#10;- Replace the ID in the current file’s write command, without moving the editor caret" />
+    <MESSAGE value="fix(quickfix): assign unused IDs to duplicate data fields&#10;&#10;- Find the first available ID within the 16-bit range and replace only duplicate IDs&#10;- Disable the fix when the element or its containing data declaration is invalid&#10;- Run the replacement as a file-scoped write command" />
+    <MESSAGE value="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(editor): remember selected data and simplify operation controls&#10;&#10;- Replace collapsible operation panels with a compact checkbox row&#10;- Persist and restore the selected data element when reopening the editor&#10;- Refresh the preview when the selection changes or is cleared" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

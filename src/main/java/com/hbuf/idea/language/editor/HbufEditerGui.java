@@ -5,6 +5,9 @@ import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufFile;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.colors.EditorColorsManager;
+import com.intellij.openapi.ui.DialogWrapper;
+import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.wm.WindowManager;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.OnePixelSplitter;
@@ -12,6 +15,7 @@ import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
+import com.intellij.ui.components.JBTextArea;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.WrapLayout;
 import org.jetbrains.annotations.NotNull;
@@ -40,6 +44,8 @@ public class HbufEditerGui extends JPanel {
     private final HbufFile file;
     private final CodePreview preview = new CodePreview();
     private final Map<String, JBCheckBox> operationCheckBoxes = new LinkedHashMap<>();
+    private final JButton insertCodeButton = new JButton("Insert Code…");
+    private List<HbufCodeGenerator.Artifact> generatedArtifacts = List.of();
 
     DefaultListModel<String> listModel = new DefaultListModel<>();
     private String listSelected;
@@ -58,8 +64,8 @@ public class HbufEditerGui extends JPanel {
         dataList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JBScrollPane leftPanel = new JBScrollPane(dataList);
 
-        JPanel options = new JPanel(new WrapLayout(FlowLayout.LEADING, JBUI.scale(10), JBUI.scale(3)));
-        options.setBorder(JBUI.Borders.empty(5, 2));
+        JPanel options = new JPanel(new WrapLayout(FlowLayout.LEADING, JBUI.scale(6), JBUI.scale(3)));
+        options.setBorder(JBUI.Borders.empty(5, 4));
         options.add(new JBLabel("Operations"));
         addOperationCheckBox(options, "list", "List");
         addOperationCheckBox(options, "export", "Export");
@@ -68,6 +74,13 @@ public class HbufEditerGui extends JPanel {
         addOperationCheckBox(options, "set", "Set");
         addOperationCheckBox(options, "del", "Del");
         addOperationCheckBox(options, "status", "Status");
+        JButton settings = new JButton("Settings…");
+        settings.setEnabled(file != null);
+        settings.addActionListener(event -> new HbufInsertionSettingsDialog(file.getProject(), this).showAndGet());
+        options.add(settings);
+        insertCodeButton.setEnabled(false);
+        insertCodeButton.addActionListener(event -> insertGeneratedCode());
+        options.add(insertCodeButton);
 
         JPanel rightPanel = new JPanel(new BorderLayout());
         rightPanel.add(options, BorderLayout.NORTH);
@@ -137,6 +150,8 @@ public class HbufEditerGui extends JPanel {
     }
 
     public void generateCode() {
+        generatedArtifacts = List.of();
+        insertCodeButton.setEnabled(false);
         if (file == null || listSelected == null) {
             preview.showDocument(new DefaultStyledDocument(), List.of());
             return;
@@ -153,10 +168,91 @@ public class HbufEditerGui extends JPanel {
             List<HbufCodeGenerator.Artifact> artifacts = ReadAction.compute(
                     () -> HbufCodeGenerator.generate(file, listSelected, null, operations));
             showPreview(artifacts);
+            generatedArtifacts = artifacts;
+            insertCodeButton.setEnabled(!artifacts.isEmpty());
         } catch (IllegalArgumentException e) {
             preview.showDocument(new DefaultStyledDocument(), List.of());
             preview.setText(e.getMessage());
         }
+    }
+
+    private void insertGeneratedCode() {
+        if (file == null || listSelected == null || generatedArtifacts.isEmpty()) {
+            return;
+        }
+
+        var project = file.getProject();
+        try {
+            var destinations = HbufInsertionSettings.getInstance(project).getDestinations();
+            var plan = HbufCodeInserter.plan(file, listSelected, generatedArtifacts, destinations);
+            if (plan.isEmpty()) {
+                Messages.showInfoMessage(this,
+                        "Set a target file in Operations Settings for the code you want to insert.", "Insert Code");
+                return;
+            }
+            if (confirmInsertion(plan)) {
+                HbufCodeInserter.insert(project, plan);
+                var statusBar = WindowManager.getInstance().getStatusBar(project);
+                if (statusBar != null) {
+                    statusBar.setInfo("Inserted generated code for " + listSelected);
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            Messages.showErrorDialog(this, e.getMessage(), "Insert Code");
+        }
+    }
+
+    private boolean confirmInsertion(List<HbufCodeInserter.Insertion> plan) {
+        var summary = new StringBuilder();
+        for (var insertion : plan) {
+            var mergeKind = HbufCodeInserter.mergeKind(insertion.artifact().kind());
+            String position = mergeKind != null ? mergeKind.summary : "Append at end of file";
+            if (!summary.isEmpty()) {
+                summary.append("\n\n");
+            }
+            summary.append(insertion.artifact().title()).append('\n').append(insertion.path());
+            if (insertion.hasChanges()) {
+                if (insertion.createsFile()) {
+                    summary.append(" · Create new file");
+                } else {
+                    summary.append(" · ").append(position).append(" (line ").append(insertion.line()).append(')');
+                }
+            } else {
+                summary.append(" · No changes");
+            }
+            if (!insertion.skipped().isEmpty()) {
+                summary.append("\nKept existing — ").append(String.join(", ", insertion.skipped()));
+            }
+        }
+        JBTextArea details = new JBTextArea(summary.toString(), Math.min(plan.size() * 3, 15), 62);
+        details.setEditable(false);
+        details.setLineWrap(true);
+        details.setWrapStyleWord(true);
+        details.setCaretPosition(0);
+
+        boolean hasChanges = plan.stream().anyMatch(HbufCodeInserter.Insertion::hasChanges);
+        return new DialogWrapper(this, true) {
+            {
+                if (hasChanges) {
+                    setTitle("Insert Generated Code for " + listSelected);
+                    setOKButtonText("Insert Code");
+                } else {
+                    setTitle("No New Code for " + listSelected);
+                    setCancelButtonText("Close");
+                }
+                init();
+            }
+
+            @Override
+            protected Action @NotNull [] createActions() {
+                return hasChanges ? super.createActions() : new Action[]{getCancelAction()};
+            }
+
+            @Override
+            protected JComponent createCenterPanel() {
+                return new JBScrollPane(details);
+            }
+        }.showAndGet();
     }
 
     private void showPreview(List<HbufCodeGenerator.Artifact> artifacts) {

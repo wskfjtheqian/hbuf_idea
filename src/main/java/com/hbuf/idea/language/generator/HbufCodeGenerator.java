@@ -6,10 +6,12 @@ import com.hbuf.idea.language.psi.HbufAnnotationElement;
 import com.hbuf.idea.language.psi.HbufAnnotationFieldElement;
 import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufDataFieldElement;
+import com.hbuf.idea.language.psi.HbufEnumElement;
 import com.hbuf.idea.language.psi.HbufFile;
-import com.hbuf.idea.language.psi.HbufPackageElement;
+import com.hbuf.idea.language.psi.HbufUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
@@ -25,6 +27,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -42,11 +46,11 @@ public final class HbufCodeGenerator {
             new Template("hbuf_manage", "hbuf", "Hbuf Manage Code", "Manage.hbuf.vm"),
             new Template("hbuf_power", "hbuf", "Hbuf Power Code", "Power.hbuf.vm"),
             new Template("hbuf_id", "hbuf", "Hbuf Id Code", "Id.hbuf.vm"),
-            new Template("go_server", "go", "Golang Server Code", "Server.go.vm"),
+            new Template("go_server", "go", "Go Server Code", "Server.go.vm"),
             new Template("go_manage", "go", "Golang Manage Code", "Manage.go.vm"),
             new Template("vue_list", "vue", "Vue ListPage Code", "ListPage.vue.vm"),
             new Template("vue_info", "vue", "Vue InfoPage Code", "InfoPage.vue.vm"),
-            new Template("vue_route", "ts", "Vue ListInfo Code", "Router.ts.vm"),
+            new Template("vue_route", "ts", "Vue Router Code", "Router.ts.vm"),
             new Template("vue_lang", "json", "Vue Lang Code", "Lang.json.vm"),
             new Template("sql", "sql", "Create Table SQL Code", "Sql.sql.vm")
     );
@@ -76,6 +80,14 @@ public final class HbufCodeGenerator {
     private HbufCodeGenerator() {
     }
 
+    public static Map<String, String> targetTitles() {
+        Map<String, String> titles = new LinkedHashMap<>();
+        for (Template template : TEMPLATES) {
+            titles.put(template.kind(), template.title());
+        }
+        return Collections.unmodifiableMap(titles);
+    }
+
     /**
      * Generates source from the named declaration in template order. Null targets or operations
      * select all known options, and empty lists select none. The caller must hold PSI read access.
@@ -93,8 +105,9 @@ public final class HbufCodeGenerator {
 
         VelocityContext context = new VelocityContext();
         context.put("util", new VelocityUtil());
-        addPackageNames(context, file);
-        addDataInfo(context, declaration);
+        HbufUtil.getPackageNames(file).forEach((language, name) -> context.put(language + "Package", name));
+        var sqlTypes = selectedTargets.contains("sql") ? HbufSqlEnums.visibleTypes(file) : Map.<String, PsiNamedElement>of();
+        addDataInfo(context, declaration, sqlTypes);
         context.put("dataName", dataName);
         OPERATIONS.forEach((operation, flag) -> context.put(flag, selectedOperations.contains(operation)));
 
@@ -121,19 +134,14 @@ public final class HbufCodeGenerator {
         return Set.copyOf(selected);
     }
 
-    private static void addPackageNames(VelocityContext context, HbufFile file) {
-        for (HbufPackageElement element : PsiTreeUtil.findChildrenOfAnyType(file, HbufPackageElement.class)) {
-            String language = element.getIdent().getText();
-            String packageName = element.getString().getText().replace("\"", "");
-            context.put(language + "Package", packageName);
-        }
-    }
-
-    private static void addDataInfo(VelocityContext context, HbufDataElement declaration) {
+    private static void addDataInfo(VelocityContext context, HbufDataElement declaration, Map<String, PsiNamedElement> sqlTypes) {
         PsiElement comment = declaration.getComment();
+        String tableComment = comment == null ? "" : commentText(comment);
         if (comment != null) {
-            context.put("comment", commentText(comment));
+            context.put("comment", tableComment);
         }
+        context.put("sqlTableComment", tableComment);
+        Map<HbufEnumElement, String> enumComments = new LinkedHashMap<>();
         List<HbufDataField> fields = new ArrayList<>();
         for (HbufDataFieldElement element : declaration.getFields()) {
             boolean hasDbIndex = hasDatabaseKey(element);
@@ -143,11 +151,23 @@ public final class HbufCodeGenerator {
 
             HbufDataField field = new HbufDataField();
             field.setName(hasDbIndex ? "id" : element.getName());
-            field.setType(element.getTypeStatement().getText());
+            var type = element.getTypeStatement();
+            field.setType(type.getText());
             comment = element.getComment();
-            field.setComment(comment == null ? "" : commentText(comment));
-            field.setSqlType(getSqlType(field.getType()));
-            field.setDefaultValue(getDefaultValue(field.getType()));
+            String fieldComment = comment == null ? "" : commentText(comment);
+            var base = type.getTypeBase();
+            if (base != null && base.getIdentName() != null && sqlTypes.get(base.getName()) instanceof HbufEnumElement enumeration) {
+                field.setSqlType("INT");
+                field.setDefaultValue("NOT NULL DEFAULT 0");
+                String values = enumComments.computeIfAbsent(enumeration, HbufSqlEnums::describe);
+                if (!values.isEmpty()) {
+                    fieldComment = fieldComment.isEmpty() ? values : fieldComment + "; " + values;
+                }
+            } else {
+                field.setSqlType(getSqlType(field.getType()));
+                field.setDefaultValue(getDefaultValue(field.getType()));
+            }
+            field.setComment(fieldComment);
             fields.add(field);
         }
         context.put("fields", fields);
