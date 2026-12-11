@@ -3,10 +3,20 @@ package com.hbuf.idea.language.editor;
 import com.hbuf.idea.language.generator.HbufCodeGenerator;
 import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufFile;
+import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.colors.EditorColorsManager;
+import com.intellij.openapi.editor.colors.EditorColorsScheme;
+import com.intellij.openapi.editor.event.DocumentEvent;
+import com.intellij.openapi.editor.event.DocumentListener;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.wm.WindowManager;
+import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.OnePixelSplitter;
@@ -14,10 +24,12 @@ import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
+import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.WrapLayout;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.concurrency.CancellablePromise;
 
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
@@ -32,10 +44,11 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 
 public class HbufEditerGui extends JPanel {
@@ -43,7 +56,23 @@ public class HbufEditerGui extends JPanel {
     private final CodePreview preview = new CodePreview();
     private final Map<String, JBCheckBox> operationCheckBoxes = new LinkedHashMap<>();
     private final JButton insertCodeButton = new JButton("Insert Code…");
-    private List<HbufCodeGenerator.Artifact> generatedArtifacts = List.of();
+    private HbufCodeInsertion.Generation generation;
+    private CancellablePromise<PreviewResult> previewTask;
+    private CompletableFuture<HbufCodeInsertion.Result> insertionTask;
+    private Document sourceDocument;
+    private Disposable sourceListenerLifetime;
+    private final Timer refreshTimer = new Timer(150, event -> refreshCommittedSource());
+    private final DocumentListener sourceListener = new DocumentListener() {
+        @Override
+        public void documentChanged(@NotNull DocumentEvent event) {
+            ApplicationManager.getApplication().invokeLater(() -> {
+                if (isDisplayable()) {
+                    clearGeneration();
+                    refreshTimer.restart();
+                }
+            }, ModalityState.nonModal());
+        }
+    };
 
     DefaultListModel<String> listModel = new DefaultListModel<>();
     private String listSelected;
@@ -54,6 +83,7 @@ public class HbufEditerGui extends JPanel {
     public HbufEditerGui(@Nullable HbufFile file) {
         super(new BorderLayout());
         this.file = file;
+        refreshTimer.setRepeats(false);
         add(createComponent());
     }
 
@@ -106,21 +136,49 @@ public class HbufEditerGui extends JPanel {
         }
     }
 
-    private void setDataList() {
-        if (file == null) {
-            return;
-        }
-        @NotNull Collection<HbufDataElement> dataElements = PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class);
-
-        for (HbufDataElement element : dataElements) {
-            listModel.addElement(element.getName());
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (file != null) {
+            sourceDocument = ReadAction.computeBlocking(() -> PsiDocumentManager.getInstance(file.getProject()).getDocument(file));
+            sourceListenerLifetime = Disposer.newDisposable();
+            Disposer.register(file.getProject(), sourceListenerLifetime);
+            if (sourceDocument != null) {
+                sourceDocument.addDocumentListener(sourceListener, sourceListenerLifetime);
+            }
+            refreshCommittedSource();
         }
     }
 
     @Override
-    public void addNotify() {
-        super.addNotify();
-        refreshDataList(listSelected);
+    public void removeNotify() {
+        refreshTimer.stop();
+        clearGeneration();
+        if (sourceListenerLifetime != null) {
+            Disposer.dispose(sourceListenerLifetime);
+            sourceListenerLifetime = null;
+        }
+        sourceDocument = null;
+        if (insertionTask != null) {
+            insertionTask.cancel(false);
+            insertionTask = null;
+        }
+        super.removeNotify();
+    }
+
+    private void refreshCommittedSource() {
+        if (!isDisplayable() || file == null || file.getProject().isDisposed()) {
+            return;
+        }
+        if (sourceDocument == null) {
+            refreshDataList(listSelected);
+            return;
+        }
+        PsiDocumentManager.getInstance(file.getProject()).performForCommittedDocument(sourceDocument, () -> {
+            if (isDisplayable()) {
+                refreshDataList(listSelected);
+            }
+        });
     }
 
     @Nullable String getSelectedDataName() {
@@ -138,7 +196,11 @@ public class HbufEditerGui extends JPanel {
         refreshingDataList = true;
         try {
             listModel.clear();
-            setDataList();
+            if (file != null) {
+                var names = ReadAction.computeBlocking(() -> PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class)
+                        .stream().map(HbufDataElement::getName).toList());
+                names.forEach(listModel::addElement);
+            }
             dataList.setSelectedValue(name, false);
         } finally {
             refreshingDataList = false;
@@ -147,9 +209,17 @@ public class HbufEditerGui extends JPanel {
         generateCode();
     }
 
-    public void generateCode() {
-        generatedArtifacts = List.of();
+    private void clearGeneration() {
+        if (previewTask != null) {
+            previewTask.cancel();
+            previewTask = null;
+        }
+        generation = null;
         insertCodeButton.setEnabled(false);
+    }
+
+    public void generateCode() {
+        clearGeneration();
         if (file == null || listSelected == null) {
             preview.showDocument(new DefaultStyledDocument(), List.of());
             return;
@@ -162,45 +232,70 @@ public class HbufEditerGui extends JPanel {
             }
         });
 
-        try {
-            List<HbufCodeGenerator.Artifact> artifacts = ReadAction.compute(
-                    () -> HbufCodeGenerator.generate(file, listSelected, null, operations));
-            showPreview(artifacts);
-            generatedArtifacts = artifacts;
-            insertCodeButton.setEnabled(!artifacts.isEmpty());
-        } catch (IllegalArgumentException e) {
-            preview.showDocument(new DefaultStyledDocument(), List.of());
-            preview.setText(e.getMessage());
-        }
+        var project = file.getProject();
+        var scheme = EditorColorsManager.getInstance().getGlobalScheme();
+        String selectedName = listSelected;
+        int headingSize = preview.getFont().getSize() + 2;
+        previewTask = ReadAction.nonBlocking(() -> {
+                    try {
+                        var generated = HbufCodeInsertion.generate(file, selectedName, null, operations);
+                        return new PreviewResult(generated, renderPreview(generated.artifacts(), scheme, project, headingSize), null);
+                    } catch (IllegalArgumentException error) {
+                        return new PreviewResult(null, null, error.getMessage());
+                    }
+                }).withDocumentsCommitted(project)
+                .expireWith(project)
+                .finishOnUiThread(ModalityState.nonModal(), result -> {
+                    if (!isDisplayable()) {
+                        return;
+                    }
+                    if (result.rendered() != null) {
+                        preview.setForeground(scheme.getDefaultForeground());
+                        preview.setBackground(scheme.getDefaultBackground());
+                        preview.showDocument(result.rendered().document(), result.rendered().blocks());
+                        generation = result.generation();
+                        insertCodeButton.setEnabled(insertionTask == null && generation != null && !generation.artifacts().isEmpty());
+                    } else {
+                        preview.showDocument(new DefaultStyledDocument(), List.of());
+                        preview.setText(result.error());
+                    }
+                }).submit(AppExecutorUtil.getAppExecutorService());
     }
 
     private void insertGeneratedCode() {
-        if (file == null || listSelected == null || generatedArtifacts.isEmpty()) {
+        if (file == null || generation == null || generation.artifacts().isEmpty() || insertionTask != null) {
             return;
         }
-
-        try {
-            var result = HbufCodeInsertion.confirmAndInsert(file, listSelected, generatedArtifacts, this, () -> true);
-            if (result.status() == HbufCodeInsertion.Status.NO_TARGETS) {
-                Messages.showInfoMessage(this,
-                        "Set a target file in Operations Settings for the code you want to insert.", "Insert Code");
+        String selectedName = listSelected;
+        insertCodeButton.setEnabled(false);
+        var task = HbufCodeInsertion.confirmAndInsert(generation, this, () -> true);
+        insertionTask = task;
+        task.whenComplete((result, failure) -> ApplicationManager.getApplication().invokeLater(() -> {
+            if (insertionTask != task || !isDisplayable()) {
+                return;
+            }
+            insertionTask = null;
+            insertCodeButton.setEnabled(generation != null && !generation.artifacts().isEmpty());
+            if (failure != null) {
+                Throwable cause = failure instanceof CompletionException ? failure.getCause() : failure;
+                Messages.showErrorDialog(this, cause.getMessage(), "Insert Code");
+            } else if (result.status() == HbufCodeInsertion.Status.NO_TARGETS) {
+                Messages.showInfoMessage(this, "Set a target file in Operations Settings for the code you want to insert.",
+                        "Insert Code");
             } else if (result.status() == HbufCodeInsertion.Status.INSERTED) {
                 var statusBar = WindowManager.getInstance().getStatusBar(file.getProject());
                 if (statusBar != null) {
-                    statusBar.setInfo("Inserted generated code for " + listSelected);
+                    statusBar.setInfo("Inserted generated code for " + selectedName);
                 }
             }
-        } catch (IllegalArgumentException e) {
-            Messages.showErrorDialog(this, e.getMessage(), "Insert Code");
-        }
+        }, ModalityState.nonModal()));
     }
 
-    private void showPreview(List<HbufCodeGenerator.Artifact> artifacts) {
-        var scheme = EditorColorsManager.getInstance().getGlobalScheme();
-        var project = file == null ? null : file.getProject();
+    private static RenderedPreview renderPreview(List<HbufCodeGenerator.Artifact> artifacts, EditorColorsScheme scheme,
+                                                 Project project, int headingSize) {
         SimpleAttributeSet headingStyle = new SimpleAttributeSet();
         StyleConstants.setBold(headingStyle, true);
-        StyleConstants.setFontSize(headingStyle, preview.getFont().getSize() + 2);
+        StyleConstants.setFontSize(headingStyle, headingSize);
 
         SimpleAttributeSet codeStyle = new SimpleAttributeSet();
         StyleConstants.setFontFamily(codeStyle, Font.MONOSPACED);
@@ -229,15 +324,19 @@ public class HbufEditerGui extends JPanel {
                     document.setParagraphAttributes(offset, source.length(), codeIndent, false);
                     blocks.add(new CodeBlock(offset, offset + source.length() - 1));
                 }
-                ReadAction.run(() -> PreviewSyntaxHighlighter.highlight(
-                        document, offset, source, artifact.language(), scheme, project));
+                PreviewSyntaxHighlighter.highlight(document, offset, source, artifact.language(), scheme, project);
             }
         } catch (BadLocationException e) {
             throw new IllegalStateException("Could not render the generated code preview", e);
         }
-        preview.setForeground(scheme.getDefaultForeground());
-        preview.setBackground(scheme.getDefaultBackground());
-        preview.showDocument(document, blocks);
+        return new RenderedPreview(document, blocks);
+    }
+
+    private record PreviewResult(@Nullable HbufCodeInsertion.Generation generation, @Nullable RenderedPreview rendered,
+                                 @Nullable String error) {
+    }
+
+    private record RenderedPreview(DefaultStyledDocument document, List<CodeBlock> blocks) {
     }
 
     private record CodeBlock(int start, int lastCharacter) {

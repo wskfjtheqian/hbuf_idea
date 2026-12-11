@@ -3,7 +3,7 @@ package com.hbuf.idea.language.generator;
 import com.hbuf.idea.language.editor.HbufDataField;
 import com.hbuf.idea.language.editor.VelocityUtil;
 import com.hbuf.idea.language.psi.HbufAnnotationElement;
-import com.hbuf.idea.language.psi.HbufAnnotationFieldElement;
+import com.hbuf.idea.language.psi.HbufAnnotationGroupElement;
 import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufDataFieldElement;
 import com.hbuf.idea.language.psi.HbufEnumElement;
@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -39,6 +40,9 @@ public final class HbufCodeGenerator {
     }
 
     private record Template(String kind, String language, String title, String resource) {
+    }
+
+    private record DatabaseField(HbufDataFieldElement element, String column, boolean key) {
     }
 
     private static final List<Template> TEMPLATES = List.of(
@@ -64,6 +68,10 @@ public final class HbufCodeGenerator {
             "del", "genDel",
             "status", "genStatus"
     );
+    private static final Set<String> GO_PACKAGE_TARGETS = Set.of(
+            "hbuf_server", "hbuf_manage", "go_server", "go_manage", "vue_list", "vue_info", "vue_route");
+    private static final Set<String> KEY_TYPES = Set.of("string", "int8", "int16", "int32", "int64",
+            "uint8", "uint16", "uint32", "uint64");
 
     private static final VelocityEngine ENGINE;
 
@@ -90,12 +98,13 @@ public final class HbufCodeGenerator {
 
     /**
      * Generates source from the named declaration in template order. Null targets or operations
-     * select all known options, and empty lists select none. The caller must hold PSI read access.
+     * select all known options, and empty lists select none. Targets that do not apply to the
+     * selected operations are omitted. The caller must hold PSI read access.
      */
     public static @NotNull List<Artifact> generate(
             @NotNull HbufFile file, @NotNull String dataName,
             @Nullable List<String> targets, @Nullable List<String> operations) {
-        Set<String> selectedTargets = resolveOptions(targets, TARGET_NAMES, "target");
+        Set<String> requestedTargets = resolveOptions(targets, TARGET_NAMES, "target");
         Set<String> selectedOperations = resolveOptions(operations, OPERATIONS.keySet(), "operation");
         HbufDataElement declaration = PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class).stream()
                 .filter(element -> dataName.equals(element.getName()))
@@ -103,13 +112,86 @@ public final class HbufCodeGenerator {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Data declaration '" + dataName + "' was not found in " + file.getName()));
 
+        Set<String> selectedTargets = new LinkedHashSet<>();
+        for (String kind : TARGET_NAMES) {
+            if (requestedTargets.contains(kind) && appliesToOperations(kind, selectedOperations)) {
+                selectedTargets.add(kind);
+            }
+        }
+        String goPackage = HbufUtil.getPackageNames(file).get("go");
+        if (goPackage != null) {
+            goPackage = StringUtil.unquoteString(goPackage);
+        }
+        if (selectedTargets.stream().anyMatch(GO_PACKAGE_TARGETS::contains)
+                && (goPackage == null || !goPackage.matches("[A-Za-z_][A-Za-z0-9_]*"))) {
+            throw new IllegalArgumentException("Go, Hbuf service and Vue page/route targets need a simple package go "
+                    + "declaration in " + file.getName() + ", for example package go = \"monitor\".");
+        }
+
+        boolean sql = selectedTargets.contains("sql");
+        boolean requiresKey = requiresDatabaseKey(selectedTargets, selectedOperations);
+        var dataFields = declaration.getFields();
+        var fields = (sql || requiresKey || selectedTargets.contains("hbuf_id")) ? databaseFields(dataFields) : List.<DatabaseField>of();
+        var keys = fields.stream().filter(DatabaseField::key).toList();
+        if (keys.size() > 1) {
+            throw new IllegalArgumentException(dataName + " declares multiple database keys. Generated CRUD and SQL need a single key.");
+        }
+        var key = keys.isEmpty() ? null : keys.get(0);
+        if (key == null && requiresKey) {
+            throw new IllegalArgumentException(dataName + " needs one database key marked with [db:key=\"true\"] for the selected targets and operations.");
+        }
+        var keyType = key == null ? null : key.element().getTypeStatement().getTypeBase();
+        if (key != null && (requiresKey || sql) && (keyType == null || !KEY_TYPES.contains(keyType.getName()))) {
+            throw new IllegalArgumentException("Database key '" + key.element().getName() + "' in " + dataName
+                    + " must use a scalar string or integer type for the selected targets and operations.");
+        }
+        boolean numericId = keyType != null && "int64".equals(keyType.getName()) && selectedOperations.contains("add");
+        if (!numericId) {
+            selectedTargets.remove("hbuf_id");
+        }
+
         VelocityContext context = new VelocityContext();
-        context.put("util", new VelocityUtil());
-        HbufUtil.getPackageNames(file).forEach((language, name) -> context.put(language + "Package", name));
-        var sqlTypes = selectedTargets.contains("sql") ? HbufSqlEnums.visibleTypes(file) : Map.<String, PsiNamedElement>of();
-        addDataInfo(context, declaration, sqlTypes);
+        var util = new VelocityUtil();
+        context.put("util", util);
+        context.put("goPackage", goPackage);
         context.put("dataName", dataName);
         OPERATIONS.forEach((operation, flag) -> context.put(flag, selectedOperations.contains(operation)));
+        context.put("genListQuery", selectedOperations.contains("list") || selectedOperations.contains("export"));
+        context.put("genEdit", selectedOperations.contains("get") && selectedOperations.contains("set"));
+        context.put("genNumericId", numericId);
+        var booleanStatus = dataFields.stream()
+                .filter(field -> "enabled".equals(field.getName()) || "status".equals(field.getName()))
+                .filter(field -> "bool".equals(field.getTypeStatement().getText().replace("?", "")))
+                .findFirst().orElse(null);
+        context.put("booleanStatus", booleanStatus != null);
+        context.put("statusField", booleanStatus == null ? "status" : booleanStatus.getName());
+        context.put("dataHasName", dataFields.stream().anyMatch(field -> "name".equals(field.getName())));
+        context.put("addCreateTime", selectedOperations.contains("add") && dataFields.stream()
+                .anyMatch(field -> "create_time".equals(field.getName()) && field.getTypeStatement().getText().replace("?", "").equals("date")));
+        PsiElement dataComment = declaration.getComment();
+        String comment = dataComment == null ? "" : commentText(dataComment);
+        context.put("comment", comment);
+        context.put("sqlTableComment", comment);
+        if (key != null && keyType != null) {
+            String name = key.element().getName();
+            context.put("dbIndex", name);
+            context.put("dbKeyColumn", key.column());
+            context.put("dbKeyType", keyType.getName());
+            context.put("dbKeyGoAddress", keyType.isNullable() ? "&" : "");
+            context.put("dbKeyGoName", util.underlineToCamel(name));
+            context.put("dbKeyTsName", util.lowerFirst(util.underlineToCamel(name)));
+            context.put("dbKeyRouteConversion", switch (keyType.getName()) {
+                case "string" -> "String";
+                case "int64", "uint64" -> "BigInt";
+                default -> "Number";
+            });
+        }
+        if (sql) {
+            String table = databaseOptions(declaration).get("name");
+            context.put("sqlTable", table == null || table.isBlank() ? sqlName(dataName) : table);
+            context.put("fields", sqlFields(fields, HbufSqlEnums.visibleTypes(file)));
+            context.put("hasDbKey", key != null);
+        }
 
         List<Artifact> artifacts = new ArrayList<>();
         for (Template template : TEMPLATES) {
@@ -119,6 +201,23 @@ public final class HbufCodeGenerator {
             }
         }
         return List.copyOf(artifacts);
+    }
+
+    private static boolean appliesToOperations(String target, Set<String> operations) {
+        return switch (target) {
+            case "sql" -> true;
+            case "hbuf_id" -> operations.contains("add");
+            case "go_manage" -> operations.contains("add") || operations.contains("export");
+            case "vue_list" -> operations.contains("list");
+            case "vue_info" -> operations.contains("get") || operations.contains("add");
+            default -> !operations.isEmpty();
+        };
+    }
+
+    private static boolean requiresDatabaseKey(Set<String> targets, Set<String> operations) {
+        return targets.contains("vue_list") || targets.contains("vue_info") && operations.contains("get")
+                || targets.contains("go_server") && operations.stream().anyMatch(Set.of("add", "get", "set")::contains)
+                || targets.contains("hbuf_server") && operations.stream().anyMatch(Set.of("get", "set", "del", "status", "export")::contains);
     }
 
     private static Set<String> resolveOptions(
@@ -134,60 +233,98 @@ public final class HbufCodeGenerator {
         return Set.copyOf(selected);
     }
 
-    private static void addDataInfo(VelocityContext context, HbufDataElement declaration, Map<String, PsiNamedElement> sqlTypes) {
-        PsiElement comment = declaration.getComment();
-        String tableComment = comment == null ? "" : commentText(comment);
-        if (comment != null) {
-            context.put("comment", tableComment);
+    private static List<DatabaseField> databaseFields(Collection<HbufDataFieldElement> elements) {
+        List<DatabaseField> fields = new ArrayList<>();
+        for (HbufDataFieldElement element : elements) {
+            var options = databaseOptions(element);
+            String column = options.get("name");
+            if (column == null || column.isBlank()) {
+                column = sqlName(element.getName());
+            }
+            fields.add(new DatabaseField(element, column, "true".equals(options.get("key"))));
         }
-        context.put("sqlTableComment", tableComment);
+        return fields;
+    }
+
+    private static List<HbufDataField> sqlFields(List<DatabaseField> databaseFields, Map<String, PsiNamedElement> sqlTypes) {
         Map<HbufEnumElement, String> enumComments = new LinkedHashMap<>();
         List<HbufDataField> fields = new ArrayList<>();
-        for (HbufDataFieldElement element : declaration.getFields()) {
-            boolean hasDbIndex = hasDatabaseKey(element);
-            if (hasDbIndex) {
-                context.put("dbIndex", element.getName());
+        Set<String> columns = new LinkedHashSet<>();
+        for (var databaseField : databaseFields) {
+            if (!columns.add(databaseField.column())) {
+                throw new IllegalArgumentException("Duplicate SQL column '" + databaseField.column() + "'.");
             }
-
-            HbufDataField field = new HbufDataField();
-            field.setName(hasDbIndex ? "id" : element.getName());
+            var element = databaseField.element();
             var type = element.getTypeStatement();
-            field.setType(type.getText());
-            comment = element.getComment();
+            var comment = element.getComment();
             String fieldComment = comment == null ? "" : commentText(comment);
             var base = type.getTypeBase();
+            String sqlType;
+            String defaultValue;
             if (base != null && base.getIdentName() != null && sqlTypes.get(base.getName()) instanceof HbufEnumElement enumeration) {
-                field.setSqlType("INT");
-                field.setDefaultValue("NOT NULL DEFAULT 0");
+                sqlType = "INT";
+                defaultValue = "NOT NULL DEFAULT 0";
                 String values = enumComments.computeIfAbsent(enumeration, HbufSqlEnums::describe);
                 if (!values.isEmpty()) {
                     fieldComment = fieldComment.isEmpty() ? values : fieldComment + "; " + values;
                 }
             } else {
-                field.setSqlType(getSqlType(field.getType()));
-                field.setDefaultValue(getDefaultValue(field.getType()));
+                sqlType = getSqlType(type.getText());
+                defaultValue = getDefaultValue(type.getText());
             }
-            field.setComment(fieldComment);
-            fields.add(field);
+            if (databaseField.key() && "NULL".equals(defaultValue)) {
+                defaultValue = "NOT NULL";
+            }
+            fields.add(sqlField(databaseField.column(), sqlType, defaultValue, fieldComment));
         }
-        context.put("fields", fields);
+        if (!columns.contains("delete_time")) {
+            fields.add(sqlField("delete_time", "timestamp(3)", "null", "删除时间"));
+        }
+        if (!columns.contains("is_deleted")) {
+            fields.add(sqlField("is_deleted", "tinyint(1)", "default 0 not null", "是否删除"));
+        }
+        return fields;
+    }
+
+    private static HbufDataField sqlField(String name, String type, String defaultValue, String comment) {
+        var field = new HbufDataField();
+        field.setName(name);
+        field.setSqlType(type);
+        field.setDefaultValue(defaultValue);
+        field.setComment(comment);
+        return field;
     }
 
     private static String commentText(PsiElement comment) {
         return comment.getText().replaceFirst("//", "").trim();
     }
 
-    private static boolean hasDatabaseKey(HbufDataFieldElement element) {
-        for (HbufAnnotationElement annotation : PsiTreeUtil.findChildrenOfAnyType(element, HbufAnnotationElement.class)) {
+    private static Map<String, String> databaseOptions(PsiElement element) {
+        Map<String, String> options = new LinkedHashMap<>();
+        var group = PsiTreeUtil.getChildOfType(element, HbufAnnotationGroupElement.class);
+        for (HbufAnnotationElement annotation : PsiTreeUtil.findChildrenOfAnyType(group, HbufAnnotationElement.class)) {
             if ("db".equals(annotation.getName())) {
-                for (HbufAnnotationFieldElement field : annotation.getFields()) {
-                    if ("key".equals(field.getIdentName().getName()) && field.getValues().contains("\"true\"")) {
-                        return true;
+                for (var field : annotation.getFields()) {
+                    if (!field.getValues().isEmpty()) {
+                        options.put(field.getName(), StringUtil.unquoteString(field.getValues().iterator().next()));
                     }
                 }
+                return options;
             }
         }
-        return false;
+        return options;
+    }
+
+    private static String sqlName(String name) {
+        var result = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char character = name.charAt(i);
+            if (character >= 'A' && character <= 'Z' && !result.isEmpty() && result.charAt(result.length() - 1) != '_') {
+                result.append('_');
+            }
+            result.append(Character.toLowerCase(character));
+        }
+        return result.toString();
     }
 
     private static String getDefaultValue(String type) {

@@ -2,9 +2,12 @@ package internal
 
 import (
 	"context"
-	"github.com/wskfjtheqian/hbuf_golang/pkg/herror"
+#if ($genAdd)
 	"github.com/wskfjtheqian/hbuf_golang/pkg/hform"
+#end
+#if ($genExport && $goPackage != "task")
 	"server/pkg/hbuf/task"
+#end
 	"server/pkg/hbuf/${goPackage}"
 	"server/pkg/utils"
 )
@@ -15,7 +18,7 @@ func NewHandler(app utils.App) ${goPackage}.${util.upperFirst(${goPackage})}Mana
 
 type Handler struct {
 	${goPackage}.Default${util.upperFirst(${goPackage})}Manage
-	app *utils.App
+	app utils.App
 }
 
 #if (${genExport} == true)

@@ -1,7 +1,6 @@
 package com.hbuf.idea.language.mcp;
 
 import com.hbuf.idea.language.editor.HbufCodeInsertion;
-import com.hbuf.idea.language.generator.HbufCodeGenerator;
 import com.hbuf.idea.language.psi.HbufFile;
 import com.intellij.mcpserver.McpCallInfoKt;
 import com.intellij.mcpserver.McpTool;
@@ -11,7 +10,6 @@ import com.intellij.mcpserver.McpToolDescriptor;
 import com.intellij.mcpserver.McpToolSchema;
 import com.intellij.mcpserver.McpToolsProvider;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
@@ -84,9 +82,6 @@ public final class HbufCodeToolset implements McpToolsProvider {
             this.title = title;
             this.description = description;
         }
-    }
-
-    private record GeneratedCode(HbufFile source, String dataName, List<HbufCodeGenerator.Artifact> artifacts) {
     }
 
     private static final class CodeTool implements McpTool {
@@ -169,7 +164,7 @@ public final class HbufCodeToolset implements McpToolsProvider {
                                 completeFailure(result, failure);
                             } else if (!result.isDone()) {
                                 if (mode == Mode.INSERT) {
-                                    application.invokeLater(() -> reviewInsertion(project, generated, result), ModalityState.nonModal());
+                                    reviewInsertion(generated, result);
                                 } else {
                                     result.complete(generatedResult(generated));
                                 }
@@ -251,15 +246,15 @@ public final class HbufCodeToolset implements McpToolsProvider {
         return virtualFile;
     }
 
-    private static GeneratedCode generate(Project project, VirtualFile source, String file, String dataName,
-                                          @Nullable List<String> targets, @Nullable List<String> operations) {
+    private static HbufCodeInsertion.Generation generate(Project project, VirtualFile source, String file, String dataName,
+                                                          @Nullable List<String> targets, @Nullable List<String> operations) {
         if (!(PsiManager.getInstance(project).findFile(source) instanceof HbufFile hbufFile)) {
             throw new IllegalArgumentException("Expected an Hbuf source file: " + file);
         }
-        return new GeneratedCode(hbufFile, dataName, HbufCodeGenerator.generate(hbufFile, dataName, targets, operations));
+        return HbufCodeInsertion.generate(hbufFile, dataName, targets, operations);
     }
 
-    private static McpToolCallResult generatedResult(GeneratedCode generated) {
+    private static McpToolCallResult generatedResult(HbufCodeInsertion.Generation generated) {
         var artifacts = generated.artifacts().stream()
                 .map(artifact -> new JsonObject(Map.of(
                         "kind", JsonPrimitive(artifact.kind()),
@@ -271,30 +266,35 @@ public final class HbufCodeToolset implements McpToolsProvider {
         return McpToolCallResult.Companion.text(result.toString(), result);
     }
 
-    private static void reviewInsertion(Project project, GeneratedCode generated, CompletableFuture<McpToolCallResult> result) {
-        if (result.isDone()) {
-            return;
-        }
-        try {
-            var outcome = project.isDisposed()
-                    ? new HbufCodeInsertion.Result(HbufCodeInsertion.Status.CANCELLED, List.of())
-                    : HbufCodeInsertion.confirmAndInsert(generated.source(), generated.dataName(), generated.artifacts(), null,
-                            () -> !result.isDone() && !project.isDisposed());
+    private static void reviewInsertion(HbufCodeInsertion.Generation generated, CompletableFuture<McpToolCallResult> result) {
+        HbufCodeInsertion.confirmAndInsert(generated, null, () -> !result.isDone()).whenComplete((outcome, failure) -> {
+            if (failure != null) {
+                completeFailure(result, failure);
+                return;
+            }
             String message = switch (outcome.status()) {
-                case INSERTED -> "Inserted generated code.";
+                case INSERTED -> outcome.pendingSaveFiles().isEmpty() ? "Inserted generated code."
+                        : "Inserted generated code in the IDE. Save the listed files before running tools that read from disk.";
                 case CANCELLED -> "Insertion cancelled.";
                 case NO_TARGETS -> "Set target paths in the project's Hbuf Code Insertion Settings.";
-                case NO_CHANGES -> "The configured targets require no changes.";
+                case NO_CHANGES -> outcome.pendingSaveFiles().isEmpty() ? "The configured targets require no changes."
+                        : "The configured targets already match in the IDE. Save the listed files before running tools that read from disk.";
             };
             var payload = new JsonObject(Map.of(
                     "status", JsonPrimitive(outcome.status().name().toLowerCase(Locale.ROOT)),
                     "message", JsonPrimitive(message),
-                    "files", new JsonArray(outcome.files().stream().map(path -> (JsonElement) JsonPrimitive(path)).toList())
+                    "files", stringArray(outcome.files()),
+                    "pendingSaveFiles", stringArray(outcome.pendingSaveFiles())
             ));
             result.complete(McpToolCallResult.Companion.text(payload.toString(), payload));
-        } catch (RuntimeException failure) {
+        }).exceptionally(failure -> {
             completeFailure(result, failure);
-        }
+            return null;
+        });
+    }
+
+    private static JsonArray stringArray(List<String> values) {
+        return new JsonArray(values.stream().map(value -> (JsonElement) JsonPrimitive(value)).toList());
     }
 
     private static void completeFailure(CompletableFuture<McpToolCallResult> result, Throwable failure) {

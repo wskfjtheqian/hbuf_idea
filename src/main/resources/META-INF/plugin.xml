@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>org.example.hbuf_idea</id>
     <name>Hbuf IDL</name>
-    <vendor email="support@yourcompany.com" url="http://www.yourcompany.com">YourCompany</vendor>
+    <vendor>Hbuf</vendor>
 
     <description><![CDATA[
     <p>Edit Hbuf interface definitions in IntelliJ-based IDEs with syntax highlighting, formatting,
@@ -52,7 +52,6 @@
         <completion.contributor
                 language="Hbuf"
                 implementationClass="com.hbuf.idea.language.completion.HbufCompletionContributor"/>
-        <editorTypedHandler implementationClass="com.hbuf.idea.language.HbufTypedHandler"/>
         <typedHandler implementation="com.hbuf.idea.language.completion.HbufAnnotationTypedHandler"/>
 
         <defaultLiveTemplates file="/liveTemplates/hbuf.xml"/>

@@ -4,10 +4,10 @@
 
 1. 打开 `.hbuf` 文件的 **Generate Code** 页签，选择 `data` 声明和所需的 Operations。
 2. 点击 **Settings…**，在 **New Files** 或 **Existing Files** 分组填写目标路径。项目内的 `.hbuf` 文件共用一套路径规则，留空的产物会跳过。
-3. Vue ListPage、Vue InfoPage 和 Go Server 创建新文件。Hbuf Server、Manage、Power、Id、Vue Router 和 Vue Lang 按现有文件结构合并。SQL 追加到现有文件末尾。
-4. 点击 **Insert Code…**，核对待创建或修改的文件，再确认写入。整个操作可以一次撤销。
+3. Vue ListPage、Vue InfoPage 和 Go Server 创建新文件。Hbuf Server、Manage、Power、Id、Vue Router 和 Vue Lang 按现有文件结构合并。SQL 将缺少的建表语句追加到现有文件末尾。
+4. 点击 **Insert Code…**，在确认窗口查看实际文件差异，再确认写入。若生成后修改了 Hbuf 源文件，重新生成并确认。整个操作可以一次撤销。
 
-创建新文件时会一并创建缺少的目录。目标路径已有文件时，整批操作会停止。Go Server 写入同包的新文件时，会复用同包已有的实现和类型，只生成缺少的方法和必要的导入。
+创建新文件时会一并创建缺少的目录。已有文件与本次生成内容相同时跳过。目标路径存在不同内容，或 SQL 已有同名表且定义不同，整批操作会停止并报告冲突。Go Server 写入同包的新文件时，会复用同包已有的实现和类型，只生成缺少的方法和必要的导入。
 
 合并 Hbuf Server 时，新 RPC 从现有最大 ID 继续编号，新增请求和响应类型放在文件末尾。Go Manage 的新方法追加到现有文件末尾，缺少的导入补到导入区。确认窗口列出保留的同名方法和类型。
 
@@ -29,19 +29,19 @@ Vue Router 追加到现有路由数组。同名路由保留原定义，并在其
 
 Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `hbuf_generate_code`。工具读取当前项目里的 `.hbuf` 文件和指定的 `data` 声明，并返回生成的源码。
 
-`hbuf_insert_code` 由插件直接生成和写入。AI 提供 Hbuf 文件、声明名和生成选项，目标路径从 **Generate Code → Settings…** 读取。IDEA 显示待写入的文件，确认后按 **Insert Code** 的规则创建或合并。工具返回状态和写入路径，整批修改可以在 IDEA 中一次撤销。
+`hbuf_insert_code` 由插件直接生成和写入。AI 提供 Hbuf 文件、声明名和生成选项，目标路径从 **Generate Code → Settings…** 读取。IDEA 显示待写入的差异，确认后按 **Insert Code** 的规则创建或合并。结果中的 `files` 是已应用修改的路径，`pendingSaveFiles` 是仍需在 IDEA 保存的文件。在运行外部生成器或编译前，先保存这些文件。整批修改可以在 IDEA 中一次撤销。
 
 ### 构建与安装
 
-用 JDK 17 运行 Gradle。构建默认使用 `/opt/idea` 下的 IntelliJ IDEA 2026.2 SDK，直接运行 `./gradlew buildPlugin` 即可。IDEA 安装在其他位置时，用 `-PmcpIdePath` 指定安装目录。macOS 上使用应用包里的 `Contents` 目录。
+使用 JDK 25 构建，可以直接使用 IntelliJ IDEA 2026.2 自带的 JBR。默认从 `/opt/idea` 读取 IDEA SDK。IDEA 安装在其他位置时，用 `-PmcpIdePath` 指定安装目录。macOS 使用应用包里的 `Contents` 目录作为 IDEA SDK。
 
 ```bash
-./gradlew buildPlugin -PmcpIdePath=/path/to/idea
+JAVA_HOME=/opt/idea/jbr ./gradlew check buildPlugin
 ```
 
 在 IDEA 的 **Settings → Plugins → Install Plugin from Disk** 中，安装 `build/distributions` 下的 `hbuf_idea-*.zip`，然后重启 IDEA。启用 [IDEA MCP Server](https://www.jetbrains.com/help/idea/mcp-server.html)，连接 AI 客户端并刷新其工具列表。
 
-插件的最低支持版本是 IntelliJ IDEA 2026.2。
+插件声明支持 IntelliJ IDEA 2026.2 系列（`262.*`）。`check` 会运行测试和 `verifyPlugin`。兼容性检查默认使用构建所用的 IDEA，也可以通过 `-PverificationIdePaths=/path/to/idea1,/path/to/idea2` 检查多套本地安装。
 
 ### 调用示例
 
@@ -51,12 +51,13 @@ Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `h
 package go = "sample"
 
 // 用户表
+[db:get="self"; list="self"]
 data User {
     // 用户 ID
     [db: key="true"] int64 id = 1
 
     // 用户名
-    string name = 2
+    [db:] string name = 2
 }
 ```
 
@@ -101,7 +102,7 @@ data User {
     {
       "kind": "sql",
       "language": "sql",
-      "content": "create table _user(\n    id BIGINT NOT NULL DEFAULT 0 comment '用户 ID',\n    name VARCHAR(200) NULL comment '用户名',\n    delete_time timestamp(3)         null comment '删除时间',\n    is_deleted  tinyint(1) default 0 not null comment '是否删除',\n    primary key (id)\n) comment '用户表';\n"
+      "content": "create table user(\n    id BIGINT NOT NULL DEFAULT 0 comment '用户 ID',\n    name VARCHAR(200) NULL comment '用户名',\n    delete_time timestamp(3)         null comment '删除时间',\n    is_deleted  tinyint(1) default 0 not null comment '是否删除',\n    primary key (id)\n) comment '用户表';\n"
     }
   ]
 }
@@ -123,6 +124,8 @@ data User {
 
 返回的 `artifacts` 包含 Go 和 SQL 两份源码。Go 服务端包含列表和查询方法。
 
+编译 Go 或 Vue 产物前，先用项目的 Hbuf 编译命令更新对应的 Go 和 TypeScript 派生文件。Go CRUD 和 Vue 页面依赖 Data 中的数据库与 UI 注解。生成 Go 导出时使用项目的 `ExportExcel`，对应 Data 需要定义导出字段。
+
 | 参数 | 含义 |
 | --- | --- |
 | `projectPath` | IDEA 中打开的项目绝对路径。 |
@@ -130,6 +133,8 @@ data User {
 | `dataName` | 文件中的 `data` 声明名，区分大小写。必填。 |
 | `targets` | 产物类型，可选。`hbuf_server`、`hbuf_manage`、`hbuf_power`、`hbuf_id`、`go_server`、`go_manage`、`vue_list`、`vue_info`、`vue_route`、`vue_lang`、`sql`。省略时生成全部类型。 |
 | `operations` | 操作，可选。`list`、`export`、`add`、`get`、`set`、`del`、`status`。省略时启用全部操作，传入 `[]` 时不启用可选操作。 |
+
+Vue 列表页随 `list` 生成，详情页随 `get` 或 `add` 生成。新增使用独立的路由。详情页同时启用 `get` 和 `set` 时，才显示编辑操作。导出会生成共用的查询 Data，列表接口和权限仍由 `list` 控制。涉及主键的接口读取 Data 中 `[db:key="true"]` 的字段类型，SQL 列名使用 `[db:name]` 映射。
 
 #### 从 Data 到活动签到规则管理
 
@@ -219,11 +224,12 @@ data ActivitySignInRule {
 }
 ```
 
-工具返回 inserted 时，记录 files 里的写入路径并继续。
-遇到取消、错误或没有配置目标路径时，报告结果，等我处理后再继续。
+工具返回 inserted 时，记录 files 里的写入路径。工具返回 no_changes 时，沿用已有结果。
+若 pendingSaveFiles 非空，列出路径，等我在 IDEA 保存后再执行外部命令。
+遇到取消、冲突、错误或没有配置目标路径时，报告结果，等我处理后再继续。
 
 3. 用 build_hbuf.sh 中的 Go 和管理端 TypeScript 两条生成命令更新 server/pkg/hbuf 和 manage/src/hbuf，再补齐业务代码。
-   - 沿用 Activity 模块的 ID 生成方式，在 Server 和 NewServer 中接入 IdTypeActivitySignInRuleId。
+   - 核对新增方法是否使用生成的 IdTypeActivitySignInRuleId，以及项目中的编号分配规则。
    - 在 Go 服务端落实新增默认禁用、名称和排序校验，补齐列表筛选与分页。
    - 核对管理端 RPC 绑定和 AdminPower 权限，复用已有绑定，补齐缺少的处理逻辑。
    - 将 Vue 列表的名称和状态筛选传给接口，补齐表单校验、保存后的列表刷新和启停反馈。
@@ -231,8 +237,7 @@ data ActivitySignInRule {
 
 4. 验证业务行为。
    - 如果补齐业务时调整了 Hbuf 请求定义，再更新一次相关派生代码。
-   - 核对 SQL 迁移文件与生成的 Go DbName() 和字段定义。本例若生成 _activity_sign_in_rule，
-     以 Go 的 activity_sign_in_rule 为准列出表名调整。数据库迁移留待确认后执行。
+   - 核对 SQL 的 activity_sign_in_rule 表名和字段定义是否与生成的 Go DbName() 及结构体一致。数据库迁移留待确认后执行。
    - 在 server 运行 go test ./internal/activity/...，在 manage 运行 yarn build。
    - 报告修改的文件、补齐的业务规则、验证结果和剩余问题。
 ````

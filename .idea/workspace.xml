@@ -19,12 +19,37 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufCompletionContributor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufCompletionContributor.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufSqlEnums.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufSqlEnums.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gradle.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" beforeDir="false" afterPath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew" beforeDir="false" afterPath="$PROJECT_DIR$/gradlew" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew.bat" beforeDir="false" afterPath="$PROJECT_DIR$/gradlew.bat" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufTypedHandler.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationTypedHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationTypedHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInserter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInserter.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInsertion.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInsertion.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufNewFiles.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufNewFiles.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Id.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Id.hbuf.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/InfoPage.vue.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/InfoPage.vue.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Manage.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Manage.go.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Manage.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Manage.hbuf.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Router.ts.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Router.ts.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.hbuf.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -584,7 +609,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(parser): 修复注释获取逻辑并更新模板变量命名&#10;&#10;- 修复了 PSI 元素注释获取时父节点查找的问题&#10;- 将 liveTemplates 中函数声明的返回类型从 Reps 统一改为 Resp&#10;- 更新了 Go 模板中变量名从 reps 改为 resp 以保持一致性&#10;- 项目版本号从 1.2.1.0 更新到 1.2.1.2" />
     <MESSAGE value="feat(manage): 更新验证字段配置&#10;&#10;- 修改模板中的验证注释格式&#10;- 添加字段变更跟踪功能支持&#10;- 更新数据请求结构定义方式" />
     <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法" />
     <MESSAGE value="chore(build): 更新项目版本号从 1.2.1.3 到 1.2.2.0" />
@@ -609,7 +633,8 @@
     <MESSAGE value="feat(editor): insert generated code into project files&#10;&#10;- Configure target paths, preview insertion plans, and write generated artifacts with undo support&#10;- Merge Hbuf declarations, Go server methods, Vue routes and language JSON while preserving existing entries&#10;- Generate SQL enum metadata and escape JSON and SQL string values&#10;- Document insertion settings and path variables" />
     <MESSAGE value="feat(mcp): add confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review generated changes in the IDE, insert them with undo support, and return status and written paths&#10;- Reuse the insertion flow in the Generate Code panel and document MCP insertion setup and usage" />
     <MESSAGE value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
+    <MESSAGE value="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

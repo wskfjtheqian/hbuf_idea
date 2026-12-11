@@ -56,11 +56,15 @@ server ${util.upperFirst(${goPackage})}Server {
 #end
 [db:table="${dataName}"; set="self"]
 data Status${dataName}Req {
-    [db:where="AND id IN(?)"]
-    int64[] $util.camelToUnderline($dbIndex)s = 1
+    [db:where="AND ${dbKeyColumn} IN(?)"]
+    ${dbKeyType}[] in_${dbIndex}s = 1
 
     [db:set="?"]
+#if ($booleanStatus)
+    bool ${statusField} = 2
+#else
     Status status = 2
+#end
 }
 
 #if(${comment})
@@ -76,8 +80,8 @@ data Status${dataName}Resp {
 #end
 [db:table="${dataName}"; del="true"]
 data Del${dataName}Req {
-    [db:where="AND id IN(?)"]
-    int64[] ${util.camelToUnderline(${dbIndex})}s = 1
+    [db:where="AND ${dbKeyColumn} IN(?)"]
+    ${dbKeyType}[] in_${dbIndex}s = 1
 }
 
 #if(${comment})
@@ -106,7 +110,7 @@ data Set${dataName}Resp {
 //获得${comment}请求体
 #end
 data Get${dataName}Req:ShowFields = 1 {
-    int64 $util.camelToUnderline($dbIndex) = 1
+    ${dbKeyType} ${dbIndex} = 1
 }
 
 #if(${comment})
@@ -131,13 +135,15 @@ data Add${dataName}Resp {
 }
 #end
 
-#if (${genList} == true)
+#if ($genListQuery)
 #if(${comment})
 //获得${comment}列表参数
 #end
 data List${dataName}:PageLimit = 1 {
 }
+#end
 
+#if (${genList} == true)
 #if(${comment})
 //获得${comment}列表请求体
 #end
@@ -161,8 +167,8 @@ data List${dataName}Resp {
 #end
 [db:table="${dataName}"; listAsync="parent"]
 data Export${dataName}Req:List${dataName} = 1  {
-    [db:where="AND id IN(?)"]
-    int64[]? $util.camelToUnderline($dbIndex)s = 1
+    [db:where="AND ${dbKeyColumn} IN(?)"]
+    ${dbKeyType}[]? in_${dbIndex}s = 1
 
     int32 zone_offset = 2
 }

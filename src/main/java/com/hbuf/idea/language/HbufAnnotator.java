@@ -7,14 +7,9 @@ import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.Annotator;
 import com.intellij.lang.annotation.HighlightSeverity;
 import com.intellij.openapi.editor.colors.EditorColors;
-import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
-import com.intellij.psi.PsiManager;
 import com.intellij.psi.PsiPolyVariantReference;
-import com.intellij.psi.search.FileTypeIndex;
-import com.intellij.psi.search.GlobalSearchScope;
-import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -229,11 +224,8 @@ public class HbufAnnotator implements Annotator {
     }
 
     private void checkDataName(AnnotationHolder holder, HbufDataElement parent, HbufNameElement element) {
-        for (HbufDataElement item : HbufUtil.findChildrenOfAnyType(element.getProject(), HbufDataElement.class)) {
-            if (item == parent) {
-                continue;
-            }
-            if (Objects.equals(item.getName(), element.getText())) {
+        for (HbufDataElement item : HbufUtil.findData(element.getProject(), element.getText())) {
+            if (item != parent) {
                 holder.newAnnotation(HighlightSeverity.ERROR, "Data name'" + element.getText() + "' is already defined in the scope")
                         .range(element)
                         .highlightType(ProblemHighlightType.GENERIC_ERROR)
@@ -245,11 +237,8 @@ public class HbufAnnotator implements Annotator {
     }
 
     private void checkEnumName(AnnotationHolder holder, HbufEnumElement parent, HbufNameElement element) {
-        for (HbufEnumElement item : HbufUtil.findChildrenOfAnyType(element.getProject(), HbufEnumElement.class)) {
-            if (item == parent) {
-                continue;
-            }
-            if (Objects.equals(item.getName(), element.getText())) {
+        for (HbufEnumElement item : HbufUtil.findEnum(element.getProject(), element.getText())) {
+            if (item != parent) {
                 holder.newAnnotation(HighlightSeverity.ERROR, "Enum name'" + element.getText() + "' is already defined in the scope")
                         .range(element)
                         .highlightType(ProblemHighlightType.GENERIC_ERROR)
@@ -261,11 +250,8 @@ public class HbufAnnotator implements Annotator {
     }
 
     private void checkServerName(AnnotationHolder holder, HbufServerElement parent, HbufNameElement element) {
-        for (HbufServerElement item : HbufUtil.findChildrenOfAnyType(element.getProject(), HbufServerElement.class)) {
-            if (item == parent) {
-                continue;
-            }
-            if (Objects.equals(item.getName(), element.getText())) {
+        for (HbufServerElement item : HbufUtil.findServer(element.getProject(), element.getText())) {
+            if (item != parent) {
                 holder.newAnnotation(HighlightSeverity.ERROR, "Server name'" + element.getText() + "' is already defined in the scope")
                         .range(element)
                         .highlightType(ProblemHighlightType.GENERIC_ERROR)
@@ -407,7 +393,8 @@ public class HbufAnnotator implements Annotator {
             }
         }
 
-        HbufDataElement dataElement = getDataElement(element.getProject(), element);
+        var candidates = HbufUtil.findData(element.getProject(), element.getText());
+        HbufDataElement dataElement = candidates.isEmpty() ? null : candidates.get(0);
         if (null != dataElement) {
             if (dataElement.getContainingFile() != data.getContainingFile()) {
                 if (!HbufUtil.isAtImportFile(data.getContainingFile(), dataElement)) {
@@ -421,26 +408,6 @@ public class HbufAnnotator implements Annotator {
         }
     }
 
-
-    private HbufDataElement getDataElement(Project project, PsiElement data) {
-        Collection<VirtualFile> virtualFiles =
-                FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                Collection<HbufDataElement> properties = PsiTreeUtil.findChildrenOfAnyType(
-                        hbufFile,
-                        HbufDataElement.class
-                );
-                for (HbufDataElement item : properties) {
-                    if (Objects.equals(item.getName(), data.getText())) {
-                        return item;
-                    }
-                }
-            }
-        }
-        return null;
-    }
 
 
     private void checkEnumFieldName(AnnotationHolder holder, HbufEnumFieldElement parent, PsiElement element) {

@@ -1,97 +1,106 @@
 <script setup lang="ts">
-import {objectAssign, tryCatch} from "@/public/utils";
-import {ref} from "vue";
-import {onMounted, onUnmounted, ref} from "vue";
-import router, {goBack} from "@/router";
-    #if (${genAdd} == true || ${genSet} == true)
-    import {AdminPower} from "@/hbuf/power.enum";
-    #end
-import {ElMessage, useLocale} from "element-plus";
+import {onMounted, ref} from "vue";
+import {tryCatch} from "@/public/utils.ts";
 import type {FormInstance} from "element-plus";
-    #if (${genAdd} == true || ${genSet} == true)
-    import {power} from "@/public/directive.ts";
-    #end
 import NetApi from "@/public/NetApi.ts";
-    #if (${genAdd} == true || ${genSet} == true)
-    import {EventBus, EventMsg} from "@/public/event.ts";
-    #end
+#if ($genGet)
+import router from "@/router";
+#end
+#if ($genAdd || $genEdit)
+import {goBack} from "@/router";
+import {ElMessage, useLocale} from "element-plus";
+import {objectAssign} from "@/public/utils.ts";
+import {AdminPower} from "@/hbuf/power.enum";
+import {power} from "@/public/directive.ts";
+import {EventBus} from "@/public/event.ts";
+#end
+#if ($genEdit)
+import InputChange from "@/components/input/InputChange.vue";
+#end
 import {${dataName}} from "@/hbuf/${goPackage}.data";
 import {${dataName}FormItems} from "@/hbuf/${goPackage}.ui";
 import {
   type ${util.upperFirst(${goPackage})}Manage,
-        ${util.upperFirst(${goPackage})}ManageClient
+  ${util.upperFirst(${goPackage})}ManageClient,
 } from "@/hbuf/${goPackage}.manage.server.ts";
-    #if (${genAdd} == true || ${genGet} == true || ${genSet} == true)
-    import {
-        #if (${genAdd} == true)
-          MgAdd${dataName}Req,
-        #end
-        #if (${genGet} == true)
-          MgGet${dataName}Req,
-        #end
-        #if (${genAdd} == true)
-          MgInit${dataName}Req,
-        #end
-        #if (${genSet} == true)
-          MgSet${dataName}Req
-        #end
-    } from "@/hbuf/${goPackage}.manage.data.ts";
-    #end
-import InputChange from "@/components/input/InputChange.vue";
+import {
+#if ($genAdd)
+  MgAdd${dataName}Req,
+  MgInit${dataName}Req,
+#end
+#if ($genGet)
+  MgGet${dataName}Req,
+#end
+#if ($genEdit)
+  MgSet${dataName}Req,
+#end
+} from "@/hbuf/${goPackage}.manage.data.ts";
 
 const ${goPackage}Api: ${util.upperFirst(${goPackage})}Manage = new ${util.upperFirst(${goPackage})}ManageClient(NetApi.instance.client)
-const locale = useLocale()
+#if ($genAdd || $genEdit)
+const {t} = useLocale()
+#end
 const formRef = ref<FormInstance>()
 const form = ref<${dataName}>(new ${dataName}())
-const isAdd = ref(false)
-const current = router.currentRoute.value.params
+#if ($genAdd && $genGet)
+const isAdd = router.currentRoute.value.name === "nav.${util.lowerFirst(${dataName})}.create"
+#elseif ($genAdd)
+const isAdd = true
+#else
+const isAdd = false
+#end
+#if ($genEdit)
 const inputChange = ref(false)
-
-let initValue: ${dataName} | null
-#if (${genAdd} == true)
-let token: string | null = null
 #end
 
-const init = () => {
-  isAdd.value = current.id == "create" && current.name == "New"
-  if (isAdd.value) {
-      #if (${genAdd} == true)
-        tryCatch({}, async () => {
-          const resp = await ${goPackage}Api.mgInit${dataName}(new MgInit${dataName}Req())
-          form.value = (initValue = resp.info!).clone()
-          token = resp.token
-        })
-      #end
-  } else {
-    let req = new MgGet${dataName}Req();
-    req.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})} = BigInt(current.id as string)
-    tryCatch({}, async () => {
-      const resp = await ${goPackage}Api.mgGet${dataName}(req)
-      form.value = (initValue = resp.info!).clone()
+let initValue = new ${dataName}()
+#if ($genAdd)
+let token: string | undefined
+#end
+
+const init = async () => {
+#if ($genAdd)
+  if (isAdd) {
+    await tryCatch({}, async () => {
+      const resp = await ${goPackage}Api.mgInit${dataName}(new MgInit${dataName}Req())
+      initValue = resp.info ?? new ${dataName}()
+      form.value = initValue.clone()
+      token = resp.token
     })
+    return
   }
+#end
+#if ($genGet)
+  const req = new MgGet${dataName}Req()
+  req.${dbKeyTsName} = ${dbKeyRouteConversion}(router.currentRoute.value.params.id as string)
+  await tryCatch({}, async () => {
+    const resp = await ${goPackage}Api.mgGet${dataName}(req)
+    initValue = resp.info ?? new ${dataName}()
+    form.value = initValue.clone()
+  })
+#end
 }
 onMounted(init)
 
-#if (${genAdd} == true)
-const handleAdd = async (ref: FormInstance | undefined) => {
-  if (!await ref!.validate()) return
-
+#if ($genAdd)
+const handleAdd = async () => {
+  if (!token || !await formRef.value?.validate()) return
+  const initToken = token
   await tryCatch({}, async () => {
     const req = objectAssign(new MgAdd${dataName}Req(), form.value)
-    req.token = token!
+    req.token = initToken
     await ${goPackage}Api.mgAdd${dataName}(req)
   })
-  EventBus.$emit(EventMsg.refresh${dataName}List)
-  ElMessage.success(locale.t("public.addSuccessfully"))
+  EventBus.$emit("refresh${dataName}List")
+  ElMessage.success(t("public.addSuccessfully"))
   goBack()
 }
 #end
 
-#if (${genSet} == true)
-const handleSave = async (ref: FormInstance | undefined) => {
-  if (!await ref!.validate()) return
-  const {change, fields} = form.value.$getChangeField(initValue!, "")
+#if ($genEdit)
+const handleSave = async () => {
+  if (!await formRef.value?.validate()) return
+  const {change, fields} = form.value.$getChangeField(initValue, "")
   if (fields.length == 0) {
     if (!inputChange.value) {
       ElMessage.warning(t("public.notChange"))
@@ -100,72 +109,76 @@ const handleSave = async (ref: FormInstance | undefined) => {
     }
     return
   }
-
   await tryCatch({}, async () => {
     const req = objectAssign(new MgSet${dataName}Req(), change)
     req.changeFields = fields
-    req.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})} = form.value.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}
+    req.${dbKeyTsName} = form.value.${dbKeyTsName}
     await ${goPackage}Api.mgSet${dataName}(req)
   })
-  EventBus.$emit(EventMsg.refresh${dataName}List)
-  ElMessage.success(locale.t("public.modifiedSuccessfully"))
+  EventBus.$emit("refresh${dataName}List")
+  ElMessage.success(t("public.modifiedSuccessfully"))
   goBack()
 }
 #end
 
-#if (${genAdd} == true || ${genSet} == true)
-const handleReset = (ref: FormInstance | undefined) => {
-  form.value = initValue!.clone()
+#if ($genAdd || $genEdit)
+const handleReset = () => {
+  form.value = initValue.clone()
 }
 #end
-
 </script>
 
 <template>
   <el-scrollbar class="app-form-page">
-
     <el-form
         ref="formRef"
         :model="form"
         label-width="auto"
-        #if (${genAdd} == true && ${genSet} == true)
-             :disabled="!power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}, AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
-        #elseif (${genAdd} == true)
-             :disabled="!power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}])"
-        #elseif (${genSet} == true)
-             :disabled="!power([AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
-        #else
-             :disabled="true"
-        #end
+#if ($genAdd && $genEdit)
+        :disabled="isAdd ? !power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]) : !power([AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
+#elseif ($genAdd)
+        :disabled="!isAdd || !power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}])"
+#elseif ($genEdit)
+        :disabled="!power([AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
+#else
+        :disabled="true"
+#end
     >
+#if ($genEdit)
       <input-change v-model="inputChange">
-        <${util.camelToMiddleLine(${dataName}).toLowerCase()}-form-items :model="form" :isAdd="isAdd">
-        </${util.camelToMiddleLine(${dataName}).toLowerCase()}-form-items>
-          #if (${genAdd} == true || ${genSet} == true)
-        <el-affix position="bottom" :offset="26">
-          <el-form-item label=" ">
-              #if (${genAdd} == true)
-                <el-button type="primary" @click="handleAdd(formRef)" v-if="isAdd"
-                           v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]">{{
-                    $t('public.create')
-                  }}
-                </el-button>
-              #end
-              #if (${genSet} == true)
-                <el-button type="primary" @click="handleSave(formRef)" v-if="!isAdd"
-                           v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">{{
-                    $t('public.save')
-                  }}
-                </el-button>
-              #end
-            <el-button @click="handleReset(formRef)"
-                       v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()},AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">
+#end
+        <${util.camelToMiddleLine(${dataName}).toLowerCase()}-form-items :model="form" :isAdd="isAdd" />
+#if ($genEdit)
+      </input-change>
+#end
+#if ($genAdd || $genEdit)
+      <el-affix position="bottom" :offset="26">
+        <el-form-item label=" ">
+#if ($genAdd)
+          <template v-if="isAdd">
+            <el-button type="primary" @click="handleAdd"
+                       v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]">
+              {{ $t('public.create') }}
+            </el-button>
+            <el-button @click="handleReset" v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]">
               {{ $t('public.reset') }}
             </el-button>
-          </el-form-item>
-        </el-affix>
-        #end
-      </input-change>
+          </template>
+#end
+#if ($genEdit)
+          <template v-if="!isAdd">
+            <el-button type="primary" @click="handleSave"
+                       v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">
+              {{ $t('public.save') }}
+            </el-button>
+            <el-button @click="handleReset" v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">
+              {{ $t('public.reset') }}
+            </el-button>
+          </template>
+#end
+        </el-form-item>
+      </el-affix>
+#end
     </el-form>
   </el-scrollbar>
 </template>

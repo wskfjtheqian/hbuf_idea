@@ -12,9 +12,12 @@ public final class HbufAnnotationTypedHandler extends TypedHandlerDelegate {
     @Override
     public @NotNull Result checkAutoPopup(char character, @NotNull Project project, @NotNull Editor editor,
                                           @NotNull PsiFile file) {
+        if (!(file instanceof HbufFile) || (character != '=' && character != '.')) {
+            return Result.CONTINUE;
+        }
         int offset = editor.getCaretModel().getOffset();
-        if (character == '.' && file instanceof HbufFile && offset > 0
-                && HbufAnnotationValueCompletion.isQualifiedValue(file.findElementAt(offset - 1))) {
+        if (character == '=' || (offset > 0
+                && HbufAnnotationValueCompletion.isQualifiedValue(file.findElementAt(offset - 1)))) {
             AutoPopupController.getInstance(project).scheduleAutoPopup(editor);
             return Result.STOP;
         }

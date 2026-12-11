@@ -8,7 +8,8 @@
     "list": ${util.jsonQuote("${label}列表")}#end#if ($genGet),
     "get": ${util.jsonQuote("${label}[{name}]")}#end#if ($genSet),
     "set": ${util.jsonQuote("修改${label}")}#end#if ($genAdd),
-    "add": ${util.jsonQuote("添加${label}")}#end#if ($genDel),
+    "add": ${util.jsonQuote("添加${label}")},
+    "create": ${util.jsonQuote("添加${label}")}#end#if ($genDel),
     "del": ${util.jsonQuote("删除${label}")}#end#if ($genExport),
     "export": ${util.jsonQuote("导出${label}")}#end#if ($genStatus),
     "status": ${util.jsonQuote("修改${label}状态")}#end

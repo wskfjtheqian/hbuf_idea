@@ -1,26 +1,67 @@
 <script setup lang="ts">
-  import {onMounted, onUnmounted, ref} from "vue";
+  import {onMounted, ref} from "vue";
+#if ($genAdd || $genEdit)
+  import {onUnmounted} from "vue";
+#end
+#if ($genAdd || $genGet)
   import router from "@/router";
+#end
   import Pagination from "@/components/Pagination.vue";
-  import {ElMessage, ElMessageBox, type FormInstance, useLocale} from "element-plus";
-  import {Delete, Download, Lock, Plus, RefreshLeft, Search, Unlock} from "@element-plus/icons-vue";
-  import {objectAssign, tryCatch} from "@/public/utils.ts";
-#if (${genAdd} == true || ${genSet} == true)
-  import {EventBus, EventMsg} from "@/public/event.ts";
+  import type {FormInstance} from "element-plus";
+#if ($genDel || $genExport || $genStatus)
+  import {ElMessage, useLocale} from "element-plus";
+#end
+#if ($genDel)
+  import {ElMessageBox} from "element-plus";
+#end
+  import {RefreshLeft, Search} from "@element-plus/icons-vue";
+#if ($genDel)
+  import {Delete} from "@element-plus/icons-vue";
+#end
+#if ($genExport)
+  import {Download} from "@element-plus/icons-vue";
+  import {objectAssign} from "@/public/utils.ts";
+#end
+#if ($genStatus)
+  import {Lock, Unlock} from "@element-plus/icons-vue";
+#end
+#if ($genAdd)
+  import {Plus} from "@element-plus/icons-vue";
+#end
+  import {tryCatch} from "@/public/utils.ts";
+#if ($genAdd || $genEdit)
+  import {EventBus} from "@/public/event.ts";
 #end
   import NetApi from "@/public/NetApi.ts";
+#if ($genAdd || $genGet || $genDel || $genExport || $genStatus)
   import {AdminPower} from "@/hbuf/power.enum";
+#end
   import {List${dataName}, ${dataName}} from "@/hbuf/${goPackage}.data";
+#if ($genStatus && !$booleanStatus)
   import {Status} from "@/hbuf/public.enum";
+#end
   import {type ${util.upperFirst(${goPackage})}Manage, ${util.upperFirst(${goPackage})}ManageClient} from "@/hbuf/${goPackage}.manage.server.ts";
-  import {MgDel${dataName}Req, MgExport${dataName}Req,MgList${dataName}Req, MgStatus${dataName}Req} from "@/hbuf/${goPackage}.manage.data.ts";
+  import {
+    MgList${dataName}Req,
+#if ($genDel)
+    MgDel${dataName}Req,
+#end
+#if ($genExport)
+    MgExport${dataName}Req,
+#end
+#if ($genStatus)
+    MgStatus${dataName}Req,
+#end
+  } from "@/hbuf/${goPackage}.manage.data.ts";
   import {${dataName}TableColumn} from "@/hbuf/${goPackage}.ui.tsx";
   import {MgList${dataName}ReqFormItems} from "@/hbuf/${goPackage}.manage.ui.tsx";
   import TableColumnSetting from "@/components/TableColumnSetting.vue";
   import SearchLayout from "@/components/SearchLayout.vue";
 
   const ${goPackage}Api: ${util.upperFirst(${goPackage})}Manage = new ${util.upperFirst(${goPackage})}ManageClient(NetApi.instance.client)
+#if ($genDel || $genExport || $genStatus)
   const {t} = useLocale()
+#end
   const queryFormRef = ref<FormInstance>()
   const query = ref<MgList${dataName}Req>(new MgList${dataName}Req())
   const ${dataName}List = ref<${dataName}[]>([])
@@ -29,13 +70,16 @@
   const settingRef = ref<InstanceType<typeof TableColumnSetting> | null>(null);
   import {beforeTodayRange} from "@/public/time.ts";
 
-#if (${genAdd} == true || ${genSet} == true)
   onMounted(() => {
-    EventBus.$on(EventMsg.refresh${dataName}List, searchForm);
+    searchForm()
+#if ($genAdd || $genEdit)
+    EventBus.$on("refresh${dataName}List", searchForm)
+#end
   })
 
+#if ($genAdd || $genEdit)
   onUnmounted(() => {
-    EventBus.$off(EventMsg.refresh${dataName}List, searchForm);
+    EventBus.$off("refresh${dataName}List", searchForm)
   })
 #end
   beforeTodayRange(query.value, "rangeCreateTimes", 7)
@@ -43,7 +87,7 @@
 
   const searchForm = () => {
     tryCatch({}, async () => {
-      query.value.showFields = ${dataName}.$convertField(["${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}", ...(settingRef.value?.showFields() ?? [])]);
+      query.value.showFields = ${dataName}.$convertField(["${dbKeyTsName}", ...(settingRef.value?.showFields() ?? [])]);
       const resp = await ${goPackage}Api.mgList${dataName}(query.value)
       ${dataName}List.value = resp.list
       total.value = resp.total
@@ -60,14 +104,18 @@
   }
 
 #if (${genStatus} == true)
+#if ($booleanStatus)
+  const handleEditStatus = async (${statusField}: boolean) => {
+#else
   const handleEditStatus = async (status: Status) => {
+#end
     await tryCatch({}, () => {
       let req = new MgStatus${dataName}Req();
-      req.status = status
-      req.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}s = selection.value.map<bigint>((value) => value.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}!)
+      req.${statusField} = ${statusField}
+      req.in${dbKeyGoName}s = selection.value.map((value) => value.${dbKeyTsName}!)
       return ${goPackage}Api.mgStatus${dataName}(req)
     });
-    selection.value.forEach((value) => value.status = status)
+    selection.value.forEach((value) => value.${statusField} = ${statusField})
     ElMessage.success(t("public.modifiedSuccessfully"))
   }
 #end
@@ -78,7 +126,7 @@
 
     await tryCatch({}, () => {
       let req = new MgDel${dataName}Req();
-      req.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}s = selection.value.map<bigint>((value) => value.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}!)
+      req.in${dbKeyGoName}s = selection.value.map((value) => value.${dbKeyTsName}!)
       return ${goPackage}Api.mgDel${dataName}(req)
     });
     searchForm()
@@ -91,8 +139,12 @@
     router.push({
       name: "nav.${util.lowerFirst(${dataName})}.get",
       params: {
-        id: info.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}!.toString(),
-        name: info.name?.toString() ?? info.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}!.toString(),
+        id: String(info.${dbKeyTsName}),
+#if ($dataHasName)
+        name: info.name?.toString() ?? String(info.${dbKeyTsName}),
+#else
+        name: String(info.${dbKeyTsName}),
+#end
       },
     })
   }
@@ -102,7 +154,7 @@
   const handleExport = async (zoneOffset: number) => {
     await tryCatch({}, () => {
       const req = objectAssign(new MgExport${dataName}Req(), query.value);
-      req.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}s = selection.value.map<bigint>((value) => value.${util.lowerFirst(${util.underlineToCamel(${dbIndex})})}!)
+      req.in${dbKeyGoName}s = selection.value.map((value) => value.${dbKeyTsName}!)
       req.zoneOffset = zoneOffset
       return ${goPackage}Api.mgExport${dataName}(req)
     });
@@ -113,11 +165,7 @@
 #if (${genAdd} == true)
   const handleNewAdd = () => {
     router.push({
-      name: "nav.${util.lowerFirst(${dataName})}.get",
-      params: {
-        id: "create",
-        name: "New",
-      },
+      name: "nav.${util.lowerFirst(${dataName})}.create",
     })
   }
 #end
@@ -144,6 +192,16 @@
 
 #if (${genStatus} == true)
       <el-button-group v-power="[AdminPower.STATUS${util.camelToUnderline(${dataName}).toUpperCase()}]">
+#if ($booleanStatus)
+        <el-button type="warning" plain :icon="Lock" size="small" @click="handleEditStatus(false)"
+                   :disabled="selection.length==0">
+          {{ $t('public.disabled') }}
+        </el-button>
+        <el-button type="warning" plain :icon="Unlock" size="small" @click="handleEditStatus(true)"
+                   :disabled="selection.length==0">
+          {{ $t('public.enabled') }}
+        </el-button>
+#else
         <el-button type="warning" plain :icon="Lock" size="small" @click="handleEditStatus(Status.DISABLE)"
                    :disabled="selection.length==0">
           {{ $t('public.disabled') }}
@@ -152,6 +210,7 @@
                    :disabled="selection.length==0">
           {{ $t('public.enabled') }}
         </el-button>
+#end
       </el-button-group>
 #end
 #if (${genDel} == true)
@@ -181,16 +240,8 @@
       </${util.camelToMiddleLine(${dataName}).toLowerCase()}-table-column>
       <el-table-column fixed="right" :label="$t('public.operations')" width="122">
         <template #default="scope">
-#if (${genGet} == true || ${genSet} == true)
-          <span
 #if (${genGet} == true)
-                  v-power="[AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()}]"
-#elseif (${genGet} == true)
-                  v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]"
-#else
-                  v-power="[AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()},AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]"
-#end
-          >
+          <span v-power="[AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()}]">
             <el-tooltip :content="$t('public.infoTips')">
               <el-button link type="primary" size="small" @click="handleInfo(scope.row)">
                 {{ $t('public.info') }}

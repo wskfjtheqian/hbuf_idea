@@ -3,6 +3,7 @@ package com.hbuf.idea.language.editor;
 import com.hbuf.idea.language.editor.CodeMerge.Change;
 import com.hbuf.idea.language.generator.HbufCodeGenerator.Artifact;
 import com.hbuf.idea.language.psi.HbufFile;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.application.WriteIntentReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
@@ -33,7 +34,8 @@ final class HbufCodeInserter {
         SERVER("Append server code"),
         ENUM("Append enum items"),
         ROUTER("Append missing routes"),
-        LANG("Merge missing language keys");
+        LANG("Merge missing language keys"),
+        SQL("Append missing table definition");
 
         final String summary;
 
@@ -64,16 +66,21 @@ final class HbufCodeInserter {
         }
     }
 
+    record FileDiff(String path, String before, String after) {
+    }
+
     private record GoSource(String diskText, String text) {
     }
 
     private static final class PendingText {
+        private final String original;
         private final StringBuilder text;
         private final TreeMap<Integer, StringBuilder> additions = new TreeMap<>();
         private @Nullable Map<Path, GoSource> goSiblings;
 
         private PendingText(CharSequence text) {
-            this.text = new StringBuilder(text);
+            original = text.toString();
+            this.text = new StringBuilder(original);
         }
 
         void add(Change change) {
@@ -106,6 +113,7 @@ final class HbufCodeInserter {
             case "hbuf_power", "hbuf_id" -> MergeKind.ENUM;
             case "vue_route" -> MergeKind.ROUTER;
             case "vue_lang" -> MergeKind.LANG;
+            case "sql" -> MergeKind.SQL;
             default -> null;
         };
     }
@@ -131,41 +139,34 @@ final class HbufCodeInserter {
             }
             String configuredPath = paths.resolve(destination);
             if (createsFile(artifact.kind())) {
-                Path path = HbufNewFiles.resolve(root, configuredPath);
+                Path path = HbufNewFiles.resolveLocation(root, configuredPath);
                 if (newPaths.stream().anyMatch(planned -> planned.startsWith(path) || path.startsWith(planned))) {
                     throw new IllegalArgumentException("New file paths overlap at " + root.relativize(path) + ".");
                 }
                 newPaths.add(path);
-                plan.add(planNewFile(path, root.relativize(path).toString(), artifact));
+                plan.add(planNewFile(root, path, root.relativize(path).toString(), artifact));
                 continue;
             }
             Path path = resolvePath(root, configuredPath);
             Target target = targets.computeIfAbsent(path, realPath -> openTarget(root, realPath));
-            plan.add(ReadAction.computeBlocking(() -> {
-                checkUnchanged(target);
-                MergeKind mergeKind = mergeKind(artifact.kind());
-                if (mergeKind != null) {
-                    return planMerge(project, target, artifact, mergeKind, paths.packageName("go"), targets);
-                }
-                var text = target.pending().text;
-                int offset = text.length();
-                int line = insertionLine(text, offset);
-                String content = needsLeadingNewline(text, offset) ? '\n' + artifact.content() : artifact.content();
-                target.pending().add(new Change(offset, content));
-                return new Insertion(target, artifact, line, true, List.of());
-            }));
+            ReadAction.runBlocking(() -> checkUnchanged(target));
+            MergeKind kind = mergeKind(artifact.kind());
+            if (kind == null) {
+                throw new IllegalArgumentException("No insertion rule for " + artifact.kind());
+            }
+            plan.add(planMerge(project, target, artifact, kind, paths.packageName("go"), targets));
         }
         ReadAction.runBlocking(() -> targets.values().forEach(target ->
                 target.pending().additions.keySet().forEach(offset -> checkGuardedPosition(target, offset))));
         return List.copyOf(plan);
     }
 
-    private static Insertion planNewFile(Path file, String path, Artifact artifact) {
+    private static Insertion planNewFile(Path root, Path file, String path, Artifact artifact) {
         Map<Path, GoSource> siblings = null;
         List<String> skipped = List.of();
         String content = artifact.content();
         if ("go_server".equals(artifact.kind())) {
-            siblings = ReadAction.computeBlocking(() -> readGoSiblings(file, path));
+            siblings = readGoSiblings(file, path);
             var merge = GoServerMerger.merge("", content, siblings.values().stream().map(GoSource::text).toList(), path);
             var result = new StringBuilder();
             for (Change change : merge.changes()) {
@@ -175,6 +176,14 @@ final class HbufCodeInserter {
             skipped = merge.skipped();
         }
         var target = new NewFile(new HbufNewFiles.Output(file, content), path, siblings);
+        if (!content.isEmpty() && HbufNewFiles.exists(file)) {
+            var existing = openTarget(root, resolvePath(root, path));
+            if (!existing.filePath().equals(file) || !existing.pending().original.equals(content)) {
+                throw new IllegalArgumentException("The output file " + path
+                        + " already exists with different content. Choose a different path or review the existing file.");
+            }
+            return new Insertion(existing, artifact, 1, false, List.of("matching output already exists"));
+        }
         return new Insertion(target, artifact, 1, !content.isEmpty(), skipped);
     }
 
@@ -184,10 +193,11 @@ final class HbufCodeInserter {
         CodeMerge merge = switch (kind) {
             case SERVER -> "go".equals(artifact.language())
                     ? mergeGoServer(target, original, artifact.content(), targets)
-                    : HbufServerMerger.merge(project, original, artifact.content(), target.path());
-            case ENUM -> HbufEnumMerger.merge(project, original, artifact.content(), target.path());
+                    : ReadAction.computeBlocking(() -> HbufServerMerger.merge(project, original, artifact.content(), target.path()));
+            case ENUM -> ReadAction.computeBlocking(() -> HbufEnumMerger.merge(project, original, artifact.content(), target.path()));
             case ROUTER -> VueRouterMerger.merge(original, artifact.content(), packageName, target.path());
             case LANG -> VueLangMerger.merge(original, artifact.content(), target.path());
+            case SQL -> HbufSqlMerger.merge(original, artifact.content(), target.path());
         };
         var changes = new ArrayList<>(merge.changes());
         changes.sort(Comparator.comparingInt(Change::offset));
@@ -228,10 +238,12 @@ final class HbufCodeInserter {
                         || !Files.isRegularFile(path)) {
                     continue;
                 }
-                VirtualFile file = LocalFileSystem.getInstance().findFileByNioFile(path);
-                Document document = file == null ? null : documents.getCachedDocument(file);
                 String diskText = Files.readString(path);
-                String text = document != null && documents.isDocumentUnsaved(document) ? document.getText() : diskText;
+                String text = ReadAction.computeBlocking(() -> {
+                    VirtualFile file = LocalFileSystem.getInstance().findFileByNioFile(path);
+                    Document document = file == null ? null : documents.getCachedDocument(file);
+                    return document != null && documents.isDocumentUnsaved(document) ? document.getText() : diskText;
+                });
                 sources.put(path, new GoSource(diskText, text));
             }
             return sources;
@@ -240,16 +252,41 @@ final class HbufCodeInserter {
         }
     }
 
-    static void insert(Project project, List<Insertion> plan) {
-        var targets = new LinkedHashSet<Target>();
-        List<NewFile> newFiles = new ArrayList<>();
+    static List<FileDiff> differences(List<Insertion> plan) {
+        Map<String, FileDiff> differences = new LinkedHashMap<>();
         for (Insertion insertion : plan) {
             if (!insertion.hasChanges()) {
                 continue;
             }
+            differences.computeIfAbsent(insertion.path(), path -> {
+                if (insertion.target() instanceof Target target) {
+                    return new FileDiff(path, target.pending().original, target.pending().text.toString());
+                }
+                var output = ((NewFile) insertion.target()).output();
+                return new FileDiff(path, "", output.content());
+            });
+        }
+        return List.copyOf(differences.values());
+    }
+
+    static List<String> pendingSaves(List<Insertion> plan) {
+        var documents = FileDocumentManager.getInstance();
+        return ReadAction.computeBlocking(() -> plan.stream().map(Insertion::target)
+                .filter(target -> target instanceof Target existing && documents.isDocumentUnsaved(existing.document()))
+                .map(DestinationTarget::path).distinct().toList());
+    }
+
+    static void insert(Project project, List<Insertion> plan, Runnable checkSource) {
+        var reviewedTargets = new LinkedHashSet<Target>();
+        var targets = new LinkedHashSet<Target>();
+        List<NewFile> newFiles = new ArrayList<>();
+        for (Insertion insertion : plan) {
             if (insertion.target() instanceof Target target) {
-                targets.add(target);
-            } else if (insertion.target() instanceof NewFile newFile) {
+                reviewedTargets.add(target);
+                if (insertion.hasChanges()) {
+                    targets.add(target);
+                }
+            } else if (insertion.hasChanges() && insertion.target() instanceof NewFile newFile) {
                 newFiles.add(newFile);
             }
         }
@@ -258,22 +295,23 @@ final class HbufCodeInserter {
         }
 
         Path root = projectRoot(project);
-        for (Target target : targets) {
+        for (Target target : reviewedTargets) {
             if (!resolvePath(root, target.path()).equals(target.filePath())) {
                 throw changedTarget(target);
             }
         }
-        VirtualFile[] files = targets.stream().map(Target::file).toArray(VirtualFile[]::new);
+        VirtualFile[] reviewedFiles = reviewedTargets.stream().map(Target::file).toArray(VirtualFile[]::new);
+        VirtualFile[] changedFiles = targets.stream().map(Target::file).toArray(VirtualFile[]::new);
         // Swing button callbacks can run on the EDT without the write-intent lock.
         WriteIntentReadAction.run(() -> {
-            if (files.length != 0) {
-                VfsUtil.markDirtyAndRefresh(false, false, false, files);
-                targets.forEach(HbufCodeInserter::checkUnchanged);
-                if (!ReadonlyStatusHandler.ensureFilesWritable(project, files)) {
-                    throw new IllegalArgumentException("One or more insertion files are read-only.");
-                }
+            if (reviewedFiles.length != 0) {
+                VfsUtil.markDirtyAndRefresh(false, false, false, reviewedFiles);
+                reviewedTargets.forEach(HbufCodeInserter::checkUnchanged);
             }
-            for (Target target : targets) {
+            if (changedFiles.length != 0 && !ReadonlyStatusHandler.ensureFilesWritable(project, changedFiles)) {
+                throw new IllegalArgumentException("One or more insertion files are read-only.");
+            }
+            for (Target target : reviewedTargets) {
                 checkGoSiblings(target.filePath(), target.path(), target.pending().goSiblings);
             }
             for (NewFile newFile : newFiles) {
@@ -285,7 +323,11 @@ final class HbufCodeInserter {
 
             List<HbufNewFiles.Output> outputs = newFiles.stream().map(NewFile::output).toList();
             WriteCommandAction.writeCommandAction(project).withName("Insert Generated Hbuf Code").withGlobalUndo()
-                    .run(() -> HbufNewFiles.createAll(project, outputs, () -> insertIntoExisting(targets)));
+                    .run(() -> {
+                        checkSource.run();
+                        reviewedTargets.forEach(HbufCodeInserter::checkUnchanged);
+                        HbufNewFiles.createAll(project, outputs, () -> insertIntoExisting(targets));
+                    });
         });
     }
 
@@ -315,7 +357,7 @@ final class HbufCodeInserter {
     }
 
     static Path resolveNewPath(Project project, String path) {
-        return HbufNewFiles.resolve(projectRoot(project), path);
+        return HbufNewFiles.resolveLocation(projectRoot(project), path);
     }
 
     private static Path projectRoot(Project project) {
@@ -351,8 +393,10 @@ final class HbufCodeInserter {
 
     private static Target openTarget(Path root, Path filePath) {
         String path = root.relativize(filePath).toString();
-        VirtualFile file = WriteIntentReadAction.compute(
-                () -> LocalFileSystem.getInstance().refreshAndFindFileByNioFile(filePath));
+        var system = LocalFileSystem.getInstance();
+        VirtualFile file = ApplicationManager.getApplication().isDispatchThread()
+                ? WriteIntentReadAction.compute(() -> system.refreshAndFindFileByNioFile(filePath))
+                : system.refreshAndFindFileByNioFile(filePath);
         if (file == null) {
             throw new IllegalArgumentException("Insertion file not found: " + path);
         }

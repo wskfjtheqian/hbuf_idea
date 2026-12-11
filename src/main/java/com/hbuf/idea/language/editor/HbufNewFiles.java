@@ -50,6 +50,16 @@ final class HbufNewFiles {
     }
 
     static Path resolve(Path root, String configuredPath) {
+        Path path = resolveLocation(root, configuredPath);
+        try {
+            checkAbsent(path);
+            return path;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Could not inspect the new file path " + configuredPath, e);
+        }
+    }
+
+    static Path resolveLocation(Path root, String configuredPath) {
         try {
             if (configuredPath.isBlank() || configuredPath.endsWith("/")
                     || configuredPath.endsWith(File.separator)) {
@@ -60,12 +70,19 @@ final class HbufNewFiles {
             Path ancestor = existingDirectory(path);
             Path resolved = ancestor.toRealPath().resolve(ancestor.relativize(path));
             checkInsideProject(root, resolved, configuredPath);
-            checkAbsent(resolved);
             return resolved;
         } catch (InvalidPathException e) {
             throw new IllegalArgumentException("Invalid new file path " + configuredPath, e);
         } catch (IOException e) {
             throw new IllegalArgumentException("Could not resolve the new file path " + configuredPath, e);
+        }
+    }
+
+    static boolean exists(Path path) {
+        try {
+            return readAttributes(path) != null;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Could not inspect " + path, e);
         }
     }
 

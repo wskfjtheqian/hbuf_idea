@@ -29,8 +29,10 @@ const router = [
 #end
 #if (${genAdd} == true)
                 {
-                    name: "nav.${util.lowerFirst(${dataName})}.add",
+                    path: 'create',
+                    name: "nav.${util.lowerFirst(${dataName})}.create",
                     power: AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()},
+                    component: () => import('../views/${goPackage}/${dataName}InfoView.vue'),
                 },
 #end
 #if (${genDel} == true)

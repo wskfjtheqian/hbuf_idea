@@ -2,7 +2,6 @@
 
 package com.hbuf.idea.language.psi;
 
-import com.hbuf.idea.language.HbufFileType;
 import com.hbuf.idea.language.HbufLanguage;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.NlsSafe;
@@ -11,9 +10,6 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiFileFactory;
-import com.intellij.psi.PsiManager;
-import com.intellij.psi.search.FileTypeIndex;
-import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NotNull;
 
@@ -59,166 +55,39 @@ public class HbufUtil {
     }
 
     public static List<HbufDataElement> findData(Project project, String name) {
-        List<HbufDataElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufDataElement> dataElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufDataElement.class);
-                for (HbufDataElement element : dataElements) {
-                    if (element.getName().equals(name)) {
-                        result.add(element);
-                    }
-                }
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).data.named(name);
     }
 
     public static List<HbufDataElement> findData(Project project) {
-        List<HbufDataElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufDataElement> dataElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufDataElement.class);
-                result.addAll(dataElements);
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).data.all();
     }
 
     public static List<HbufEnumElement> findEnum(Project project, String name) {
-        List<HbufEnumElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufEnumElement> enumElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufEnumElement.class);
-                for (HbufEnumElement element : enumElements) {
-                    if (element.getName().equals(name)) {
-                        result.add(element);
-                    }
-                }
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).enums.named(name);
     }
 
     public static List<HbufEnumElement> findEnum(Project project) {
-        List<HbufEnumElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufEnumElement> enumElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufEnumElement.class);
-                result.addAll(enumElements);
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).enums.all();
     }
 
     public static List<HbufServerElement> findServer(Project project, String name) {
-        List<HbufServerElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufServerElement> serverElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufServerElement.class);
-                for (HbufServerElement element : serverElements) {
-                    if (element.getName().equals(name)) {
-                        result.add(element);
-                    }
-                }
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).servers.named(name);
     }
 
     public static List<HbufServerElement> findServer(Project project) {
-        List<HbufServerElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufServerElement> serverElements = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufServerElement.class);
-                result.addAll(serverElements);
-            }
-        }
-        return result;
+        return HbufDeclarations.get(project).servers.all();
     }
 
-    public static <T extends PsiElement> Collection<T> findChildrenOfAnyType(Project project, Class<? extends T>... classes) {
-        List<T> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<T> properties = PsiTreeUtil.findChildrenOfAnyType(hbufFile, classes);
-                result.addAll(properties);
-            }
-        }
-        return result;
+    public static boolean isData(Project project, String name) {
+        return !findData(project, name).isEmpty();
     }
 
-    public static boolean isData(Project project, String key) {
-        Collection<VirtualFile> virtualFiles =
-                FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufDataElement> properties = PsiTreeUtil.findChildrenOfAnyType(
-                        hbufFile,
-                        HbufDataElement.class
-                );
-                for (HbufDataElement item : properties) {
-                    if (Objects.equals(item.getName(), key)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+    public static boolean isEnum(Project project, String name) {
+        return !findEnum(project, name).isEmpty();
     }
 
-    public static boolean isEnum(Project project, String key) {
-        Collection<VirtualFile> virtualFiles =
-                FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufEnumElement> properties = PsiTreeUtil.findChildrenOfAnyType(
-                        hbufFile,
-                        HbufEnumElement.class
-                );
-                for (HbufEnumElement item : properties) {
-                    if (Objects.equals(item.getName(), key)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    public static boolean isServer(Project project, String key) {
-        Collection<VirtualFile> virtualFiles =
-                FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(project));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(project).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufServerElement> properties = PsiTreeUtil.findChildrenOfAnyType(
-                        hbufFile,
-                        HbufServerElement.class
-                );
-                for (HbufServerElement item : properties) {
-                    if (Objects.equals(item.getName(), key)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+    public static boolean isServer(Project project, String name) {
+        return !findServer(project, name).isEmpty();
     }
 
     public static HbufEnumElement getEnumByChild(PsiElement element) {
@@ -251,51 +120,11 @@ public class HbufUtil {
     }
 
     public static Collection<HbufDataElement> getDataSub(HbufDataElement element) {
-        List<HbufDataElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(element.getProject()));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(element.getProject()).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufDataElement> properties = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufDataElement.class);
-                for (HbufDataElement data : properties) {
-                    if (data == element) {
-                        continue;
-                    }
-                    for (HbufExtendsElement item : data.getExtendList()) {
-                        if (Objects.equals(item.getIdentName().getName(), element.getName())) {
-                            result.add(data);
-                            result.addAll(getDataSub(data));
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        return result;
+        return HbufDeclarations.get(element.getProject()).data.inheritors(element);
     }
 
     public static Collection<HbufServerElement> getServerSub(HbufServerElement element) {
-        List<HbufServerElement> result = new ArrayList<>();
-        Collection<VirtualFile> virtualFiles = FileTypeIndex.getFiles(HbufFileType.INSTANCE, GlobalSearchScope.allScope(element.getProject()));
-        for (VirtualFile virtualFile : virtualFiles) {
-            PsiElement hbufFile = PsiManager.getInstance(element.getProject()).findFile(virtualFile);
-            if (hbufFile != null && hbufFile instanceof HbufFile) {
-                @NotNull Collection<HbufServerElement> properties = PsiTreeUtil.findChildrenOfAnyType(hbufFile, HbufServerElement.class);
-                for (HbufServerElement data : properties) {
-                    if (data == element) {
-                        continue;
-                    }
-                    for (HbufExtendsElement item : data.getExtendList()) {
-                        if (Objects.equals(item.getIdentName().getName(), element.getName())) {
-                            result.add(data);
-                            result.addAll(getServerSub(data));
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        return result;
+        return HbufDeclarations.get(element.getProject()).servers.inheritors(element);
     }
 
     public static String getString(String text) {

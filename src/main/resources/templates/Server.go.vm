@@ -3,14 +3,18 @@ package internal
 import (
 	"context"
 	"server/pkg/hbuf/${goPackage}"
+#if ($genNumericId && $goPackage != "id")
+	"server/pkg/hbuf/id"
+#end
 #if (${genList} == true && ${goPackage} != "public")
 	"server/pkg/hbuf/public"
 #end
 	"server/pkg/utils"
 #if (${genAdd} == true)
-	"time"
-
 	"github.com/wskfjtheqian/hbuf_golang/pkg/hsql"
+#end
+#if ($addCreateTime)
+	"time"
 #end
 )
 
@@ -26,7 +30,7 @@ type Server struct {
 #if (${genGet} == true)
 // Get${dataName} #if(${comment})获得${comment}#end
 func (s *Server) Get${dataName}(ctx context.Context, req *${goPackage}.Get${dataName}Req) (*${goPackage}.Get${dataName}Resp, error) {
-	info, err := ${goPackage}.${dataName}{$util.upperFirst($util.underlineToCamel($dbIndex)): &req.$util.upperFirst($util.underlineToCamel($dbIndex))}.DbGet(ctx, ${goPackage}.${dataName}FieldsByName(req.GetShowFields()...)...)
+	info, err := ${goPackage}.${dataName}{${dbKeyGoName}: ${dbKeyGoAddress}req.${dbKeyGoName}}.DbGet(ctx, ${goPackage}.${dataName}FieldsByName(req.GetShowFields()...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -38,16 +42,21 @@ func (s *Server) Get${dataName}(ctx context.Context, req *${goPackage}.Get${data
 #if (${genAdd} == true)
 // Add${dataName} #if(${comment})添加${comment}#end
 func (s *Server) Add${dataName}(ctx context.Context, req *${goPackage}.Add${dataName}Req) (*${goPackage}.Add${dataName}Resp, error) {
-	id, err := s. ${util.lowerFirst(${util.underlineToCamel(${dbIndex})})} .NextId(ctx)
+#if ($genNumericId)
+	value, err := utils.NewIdGenerator(id.IdType${dataName}Id).NextId(ctx)
 	if err != nil {
 		return nil, err
 	}
+#end
 
 	req.DbClearChangeFields()
-	req.Set${util.upperFirst(${util.underlineToCamel(${dbIndex})})}(id)
+#if ($genNumericId)
+	req.Set${dbKeyGoName}(value)
+#end
+#if ($addCreateTime)
 	req.SetCreateTime(time.Now())
-	_, _, err = req.DbInsert(ctx, hsql.Insert)
-	if err != nil {
+#end
+	if _, _, err := req.DbInsert(ctx, hsql.Insert); err != nil {
 		return nil, err
 	}
 
