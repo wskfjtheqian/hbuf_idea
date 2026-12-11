@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AgentSessionsTreeProjectOrder"><![CDATA[{}]]></component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(preview): 在代码预览中显示语法高亮和代码块背景&#10;&#10;- 新增预览语法高亮器，支持 IDE 高亮及 Go、TypeScript、SQL、JSON 和 Vue 的回退规则&#10;- 按 IntelliJ 配色渲染代码预览，并为代码块添加缩进和圆角背景&#10;- 修正 Hbuf 字符串 token 的语法高亮映射&#10;- 更新 Go 导出模板的泛型参数，并调整 Gradle IDE 启动任务以兼容新版启动元数据">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufSyntaxHighlighter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufSyntaxHighlighter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufEnumBodyElementImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufEnumBodyElementImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufServerBodyElementImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufServerBodyElementImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufStringElementImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufStringElementImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -90,40 +91,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Gradle.hbuf_idea [buildPlugin].executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.hbuf_idea [clean].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.hbuf_idea [runIde].executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.hbuf_idea [setupDependencies].executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.go.formatter.settings.were.checked&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.go.migrated.go.modules.settings&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master__edit&quot;,
-    &quot;go.import.settings.migrated&quot;: &quot;true&quot;,
-    &quot;go.sdk.automatically.set&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.0.1.zip&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.mcpserver.settings.filter&quot;,
-    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Gradle.hbuf_idea [buildPlugin].executor": "Debug",
+    "Gradle.hbuf_idea [clean].executor": "Run",
+    "Gradle.hbuf_idea [runIde].executor": "Debug",
+    "Gradle.hbuf_idea [setupDependencies].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.go.formatter.settings.were.checked": "true",
+    "RunOnceActivity.go.migrated.go.modules.settings": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "master__edit",
+    "go.import.settings.migrated": "true",
+    "go.sdk.automatically.set": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.0.1.zip",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Project",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
+    "settings.editor.selected.configurable": "com.intellij.mcpserver.settings.filter",
+    "show.migrate.to.gradle.popup": "false",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RunManager" selected="Gradle.hbuf_idea [runIde]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
@@ -568,8 +569,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(ui): 修复预览布局显示问题和模板调整  &#10;fix(ui): 修复搜索布局标签包裹问题  &#10;fix(server): 修复时间设置方法调用错误" />
-    <MESSAGE value="fix(ui): improve file import checks and enhance form submission logic" />
     <MESSAGE value="fix: 修正InfoPage中onUnmounted和handleAdd逻辑错误以及ListPage删除按钮显示条件错误&#10;fix: 修正Manage.go和Server.go中多余空行和Server.go中List${dataName}方法逻辑错误&#10;fix: 修正Server.hbuf中Get${dataName}Req结构体定义错误" />
     <MESSAGE value="fix(core): 添加数据库字段清除调用" />
     <MESSAGE value="feat: 增加了多个lookup元素" />
@@ -593,7 +592,9 @@
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 提取共享代码生成器并接入 Generate Code 面板与 MCP 工具&#10;- 新增 MCP 插件扩展配置和使用文档&#10;- 升级 IntelliJ IDEA SDK 配置至 2026.2，插件最低版本调整为 262&#10;- 项目版本升级至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
     <MESSAGE value="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2" />
+    <MESSAGE value="feat(preview): 为生成代码预览添加语法高亮和代码块样式&#10;&#10;- 按目标语言高亮预览代码，并为 Vue、Go、SQL、TypeScript 和 JSON 提供回退高亮&#10;- 为代码预览添加主题背景、代码块底色和段落间距&#10;- 修正 Hbuf 字符串语法高亮标记，并补全导出 Excel 的字段类型参数&#10;- 自定义 Gradle runIde 启动流程以兼容新版 IDE 启动元数据" />
+    <MESSAGE value="feat(preview): 在代码预览中显示语法高亮和代码块背景&#10;&#10;- 新增预览语法高亮器，支持 IDE 高亮及 Go、TypeScript、SQL、JSON 和 Vue 的回退规则&#10;- 按 IntelliJ 配色渲染代码预览，并为代码块添加缩进和圆角背景&#10;- 修正 Hbuf 字符串 token 的语法高亮映射&#10;- 更新 Go 导出模板的泛型参数，并调整 Gradle IDE 启动任务以兼容新版启动元数据" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(preview): 在代码预览中显示语法高亮和代码块背景&#10;&#10;- 新增预览语法高亮器，支持 IDE 高亮及 Go、TypeScript、SQL、JSON 和 Vue 的回退规则&#10;- 按 IntelliJ 配色渲染代码预览，并为代码块添加缩进和圆角背景&#10;- 修正 Hbuf 字符串 token 的语法高亮映射&#10;- 更新 Go 导出模板的泛型参数，并调整 Gradle IDE 启动任务以兼容新版启动元数据" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

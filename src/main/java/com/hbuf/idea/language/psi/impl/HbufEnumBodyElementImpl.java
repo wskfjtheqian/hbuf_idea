@@ -7,6 +7,7 @@ import com.intellij.lang.ASTNode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
+import java.util.List;
 
 
 public abstract class HbufEnumBodyElementImpl extends ASTWrapperPsiElement implements HbufEnumBodyElement {
@@ -17,6 +18,7 @@ public abstract class HbufEnumBodyElementImpl extends ASTWrapperPsiElement imple
     @NotNull
     @Override
     public Collection<HbufEnumFieldElement> getFields() {
-        return getEnumFieldList().getFields();
+        var fields = getEnumFieldList();
+        return fields == null ? List.of() : fields.getFields();
     }
 }

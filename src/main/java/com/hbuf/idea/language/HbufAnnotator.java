@@ -6,10 +6,12 @@ import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.Annotator;
 import com.intellij.lang.annotation.HighlightSeverity;
+import com.intellij.openapi.editor.colors.EditorColors;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiManager;
+import com.intellij.psi.PsiPolyVariantReference;
 import com.intellij.psi.search.FileTypeIndex;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.util.PsiTreeUtil;
@@ -23,6 +25,20 @@ import java.util.Objects;
 public class HbufAnnotator implements Annotator {
     @Override
     public void annotate(@NotNull PsiElement element, @NotNull AnnotationHolder holder) {
+        if (element instanceof HbufStringElement) {
+            for (var reference : element.getReferences()) {
+                boolean navigable = reference instanceof PsiPolyVariantReference multiple
+                        ? multiple.multiResolve(false).length > 0
+                        : reference.resolve() != null;
+                if (navigable) {
+                    holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                            .range(reference.getRangeInElement().shiftRight(element.getTextRange().getStartOffset()))
+                            .textAttributes(EditorColors.REFERENCE_HYPERLINK_COLOR)
+                            .create();
+                }
+            }
+            return;
+        }
         if (element instanceof HbufFieldTypeElement) {
             HbufFieldTypeElement type = ((HbufFieldTypeElement) element);
             HbufTypeElement base = type.getTypeBase();

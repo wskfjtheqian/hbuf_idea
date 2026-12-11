@@ -7,6 +7,7 @@ import com.intellij.lang.ASTNode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
+import java.util.List;
 
 
 public abstract class HbufServerBodyElementImpl extends ASTWrapperPsiElement implements HbufServerBodyElement {
@@ -18,6 +19,7 @@ public abstract class HbufServerBodyElementImpl extends ASTWrapperPsiElement imp
     @NotNull
     @Override
     public Collection<HbufServerFuncElement> getFuncts() {
-        return getFuncList().getFuncts();
+        var functions = getFuncList();
+        return functions == null ? List.of() : functions.getFuncts();
     }
 }
