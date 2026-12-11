@@ -68,7 +68,7 @@ public class HbufSyntaxHighlighter extends SyntaxHighlighterBase {
         if (tokenType.equals(HbufTypes.COMMENT)) {
             return COMMENT_KEYS;
         }
-        if (tokenType.equals(HbufTypes.STRING)) {
+        if (tokenType.equals(HbufTypes.STRINGREGEXP)) {
             return STRING_KEYS;
         }
         if (tokenType.equals(HbufTypes.NUMBER)) {

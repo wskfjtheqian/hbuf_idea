@@ -123,7 +123,7 @@ func (s *Server) Status${dataName}(ctx context.Context, req *${goPackage}.Status
 // Export${dataName} #if(${comment})导出${comment}#end
 func (s *Server) Export${dataName}(ctx context.Context, req *${goPackage}.Export${dataName}Req) (*${goPackage}.Export${dataName}Resp, error) {
 	utils.FieldsToDbName(${goPackage}.${dataName}FieldsByName, req.OrderAsc, req.OrderDesc)
-	url, err := utils.ExportExcel[${goPackage}.${dataName}](ctx, req, "", "${dataName}", nil)
+	url, err := utils.ExportExcel[${goPackage}.${dataName}, ${goPackage}.${dataName}Field](ctx, req, "", "${dataName}", nil)
 	if err != nil {
 		return nil, err
 	}

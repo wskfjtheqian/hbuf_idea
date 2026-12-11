@@ -4,13 +4,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufSyntaxHighlighter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufSyntaxHighlighter.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufFileEditor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufFileEditor.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -125,7 +124,7 @@
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
 }</component>
-  <component name="RunManager" selected="Gradle.hbuf_idea [buildPlugin]">
+  <component name="RunManager" selected="Gradle.hbuf_idea [runIde]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
         <option name="executionName" />
@@ -208,9 +207,9 @@
     </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Gradle.hbuf_idea [runIde]" />
         <item itemvalue="Gradle.hbuf_idea [buildPlugin]" />
         <item itemvalue="Gradle.hbuf_idea [clean]" />
-        <item itemvalue="Gradle.hbuf_idea [runIde]" />
       </list>
     </recent_temporary>
   </component>
@@ -569,7 +568,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(ui): 修复预览布局显示问题和模板调整&#10;fix(ui): 修复搜索布局标签包裹问题&#10;fix(server): 修复时间设置方法调用错误" />
     <MESSAGE value="fix(ui): 修复预览布局显示问题和模板调整  &#10;fix(ui): 修复搜索布局标签包裹问题  &#10;fix(server): 修复时间设置方法调用错误" />
     <MESSAGE value="fix(ui): improve file import checks and enhance form submission logic" />
     <MESSAGE value="fix: 修正InfoPage中onUnmounted和handleAdd逻辑错误以及ListPage删除按钮显示条件错误&#10;fix: 修正Manage.go和Server.go中多余空行和Server.go中List${dataName}方法逻辑错误&#10;fix: 修正Server.hbuf中Get${dataName}Req结构体定义错误" />
@@ -594,7 +592,8 @@
     <MESSAGE value="refactor(template): 重构模板中的类型引用和函数调用方式&#10;&#10;- 将 Manage.go.vm 中 App 类型引用统一改为 utils.App&#10;- 在 Server.go.vm 中新增 hsql 包导入&#10;- 将 DbInsert 方法调用添加 hsql.Insert 参数以适配新接口" />
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 提取共享代码生成器并接入 Generate Code 面板与 MCP 工具&#10;- 新增 MCP 插件扩展配置和使用文档&#10;- 升级 IntelliJ IDEA SDK 配置至 2026.2，插件最低版本调整为 262&#10;- 项目版本升级至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
+    <MESSAGE value="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2" />
+    <option name="LAST_COMMIT_MESSAGE" value="fix(mcp): 保持工具兼容不同 IntelliJ MCP Server 版本&#10;&#10;- 兼容不同版本的 MCP 工具描述符构造方式，并在无法注册工具时记录警告&#10;- 移除 Markdown 插件依赖，改用 Swing 文本组件显示代码预览&#10;- 更新 MCP Server 编译依赖匹配规则并将版本升至 1.3.0.2" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
