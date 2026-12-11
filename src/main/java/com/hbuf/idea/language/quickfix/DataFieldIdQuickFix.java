@@ -9,15 +9,15 @@ import com.intellij.codeInspection.util.IntentionFamilyName;
 import com.intellij.codeInspection.util.IntentionName;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Editor;
-import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiFile;
 import com.intellij.util.IncorrectOperationException;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collection;
+import java.util.BitSet;
 
 public class DataFieldIdQuickFix extends BaseIntentionAction {
+    private static final int MAX_ID = 0xFFFF;
     private final HbufIdElement element;
 
     public DataFieldIdQuickFix(HbufIdElement element) {
@@ -38,34 +38,44 @@ public class DataFieldIdQuickFix extends BaseIntentionAction {
 
     @Override
     public boolean isAvailable(@NotNull Project project, Editor editor, PsiFile psiFile) {
-        return true;
+        return findReplacement(psiFile) != 0;
     }
 
 
     @Override
     public void invoke(@NotNull final Project project, final Editor editor, PsiFile file) throws IncorrectOperationException {
-        WriteCommandAction.writeCommandAction(project).run(() -> {
-            @NotNull Collection<HbufDataFieldElement> elements = HbufUtil.getDataByChild(element).getFields();
-            for (int i = 0; i < elements.size(); i++) {
-                if (!checkId(i, elements)) {
-                    HbufIdElement id = HbufElementFactory.createId(project, i + 1);
-                    element.getParent().getNode().replaceChild(element.getNode(), id.getNode());
-                    FileEditorManager.getInstance(project).getSelectedTextEditor().getCaretModel().moveCaretRelatively(2, 0, false, false, false);
-                    return;
-                }
+        WriteCommandAction.writeCommandAction(project, file).run(() -> {
+            int replacement = findReplacement(file);
+            if (replacement != 0) {
+                element.replace(HbufElementFactory.createId(project, replacement));
             }
         });
     }
 
-    private boolean checkId(int id, Collection<HbufDataFieldElement> elements) {
-        if (id < 1 || id > 0xFFFF) {
-            return false;
+    private int findReplacement(PsiFile file) {
+        if (!element.isValid() || element.getContainingFile() != file
+                || !(element.getParent() instanceof HbufDataFieldElement currentField)) {
+            return 0;
         }
-        for (HbufDataFieldElement item : elements) {
-            if (item.getNumber() == id) {
-                return true;
+
+        var data = HbufUtil.getDataByChild(currentField);
+        if (data == null) {
+            return 0;
+        }
+        long currentId = element.getId();
+        boolean duplicate = false;
+        BitSet occupied = new BitSet();
+        for (HbufDataFieldElement field : data.getFields()) {
+            if (field != currentField) {
+                long id = field.getNumber();
+                duplicate |= id == currentId;
+                if (id >= 1 && id <= MAX_ID) {
+                    occupied.set((int) id);
+                }
             }
         }
-        return false;
+
+        int replacement = occupied.nextClearBit(1);
+        return duplicate && replacement <= MAX_ID ? replacement : 0;
     }
 }

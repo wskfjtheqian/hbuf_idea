@@ -5,11 +5,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(psi): 为注解字符串添加导航引用并处理空声明&#10;&#10;- 为数据库表、服务方法和枚举值字符串添加可解析、可重命名的 PSI 引用及导航高亮&#10;- 为枚举和服务体缺失字段列表时返回空集合">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/quickfix/DataFieldIdQuickFix.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/quickfix/DataFieldIdQuickFix.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -569,8 +567,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: 新增replace和replaces操作功能&#10;feat: 新增语言切换组件InputLangChange&#10;fix: 替换DbList调用方法以使用FieldsByName&#10;fix: 修正ExportExcel调用参数以支持nil传入" />
-    <MESSAGE value="fix: 更新版本号至1.1.0.6" />
     <MESSAGE value="feat: 添加bytes类型支持" />
     <MESSAGE value="fix: 修改字段获取方法为FieldsByName" />
     <MESSAGE value="fix(template): 修改模板中的组件引用和查询参数&#10;&#10;- 将 InputLangChange 组件替换为 InputChange 组件&#10;- 更新列表页面的排序字段设置方式&#10;- 优化详情页面的路由参数传递逻辑&#10;- 移除 workspace.xml 中的无用配置项&#10;- 更新最近运行任务的顺序和统计信息" />
@@ -594,7 +590,9 @@
     <MESSAGE value="feat(psi): 支持注解字符串中的引用导航&#10;&#10;- 为数据库表、服务绑定和枚举注解字符串添加引用解析与重命名支持&#10;- 高亮可解析的注解引用，并为空枚举和服务列表提供空集合回退" />
     <MESSAGE value="fix(psi): 防止不完整声明空指针并支持字符串引用导航&#10;&#10;- 枚举和" />
     <MESSAGE value="feat(psi): 为注解字符串添加导航引用并处理空声明&#10;&#10;- 为数据库表、服务方法和枚举值字符串添加可解析、可重命名的 PSI 引用及导航高亮&#10;- 为枚举和服务体缺失字段列表时返回空集合" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(psi): 为注解字符串添加导航引用并处理空声明&#10;&#10;- 为数据库表、服务方法和枚举值字符串添加可解析、可重命名的 PSI 引用及导航高亮&#10;- 为枚举和服务体缺失字段列表时返回空集合" />
+    <MESSAGE value="feat(navigation): 在生成代码与 Hbuf 声明间添加导航&#10;&#10;- 为数据、枚举和服务声明及成员建立 Go、TypeScript 生成代码导航&#10;- 注册生成代码行标记，并将插件版本升至 1.3.1.0&#10;- 更新 ListPage 模板以直接解构并调用 `useLocale` 的 `t`" />
+    <MESSAGE value="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors" />
+    <option name="LAST_COMMIT_MESSAGE" value="docs(plugin): add Hbuf IDL listing details and icon&#10;&#10;- Replace placeholder plugin metadata with a feature description covering editing, code generation, navigation, and MCP support&#10;- Redesign the plugin icon with Hbuf-inspired lettering and colors" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
