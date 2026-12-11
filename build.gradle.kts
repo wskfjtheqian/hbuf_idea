@@ -29,6 +29,8 @@ dependencies {
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
     }
+    // Keep JSON template rendering and merging independent of IDE library visibility.
+    implementation("com.fasterxml.jackson.core:jackson-core:2.23.0")
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -48,7 +50,7 @@ intellijPlatform {
     pluginConfiguration {
         ideaVersion {
             sinceBuild.set("262")
-            untilBuild.set("262.*")
+            untilBuild.set("263.*")
         }
     }
 

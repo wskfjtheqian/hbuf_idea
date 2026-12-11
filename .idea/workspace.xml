@@ -19,37 +19,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gradle.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gradle.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" beforeDir="false" afterPath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" afterPath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gradlew" beforeDir="false" afterPath="$PROJECT_DIR$/gradlew" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gradlew.bat" beforeDir="false" afterPath="$PROJECT_DIR$/gradlew.bat" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufTypedHandler.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationTypedHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationTypedHandler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInserter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInserter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInsertion.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufCodeInsertion.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufNewFiles.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufNewFiles.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/HbufUtil.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Id.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Id.hbuf.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/InfoPage.vue.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/InfoPage.vue.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Lang.json.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/ListPage.vue.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Manage.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Manage.go.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Manage.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Manage.hbuf.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Router.ts.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Router.ts.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.go.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Server.hbuf.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Server.hbuf.vm" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/templates/Sql.sql.vm" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -130,42 +103,42 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Gradle.hbuf_idea [buildPlugin].executor": "Debug",
-    "Gradle.hbuf_idea [clean].executor": "Run",
-    "Gradle.hbuf_idea [runIde].executor": "Debug",
-    "Gradle.hbuf_idea [setupDependencies].executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.go.formatter.settings.were.checked": "true",
-    "RunOnceActivity.go.migrated.go.modules.settings": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "master__edit",
-    "go.import.settings.migrated": "true",
-    "go.sdk.automatically.set": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.1.0.zip",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "Project",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.0",
-    "run.code.analysis.last.selected.profile": "pProject Default",
-    "settings.editor.selected.configurable": "preferences.pluginManager",
-    "show.migrate.to.gradle.popup": "false",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Gradle.hbuf_idea [buildPlugin].executor&quot;: &quot;Run&quot;,
+    &quot;Gradle.hbuf_idea [clean].executor&quot;: &quot;Run&quot;,
+    &quot;Gradle.hbuf_idea [runIde].executor&quot;: &quot;Debug&quot;,
+    &quot;Gradle.hbuf_idea [setupDependencies].executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.go.formatter.settings.were.checked&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.go.migrated.go.modules.settings&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master__edit&quot;,
+    &quot;go.import.settings.migrated&quot;: &quot;true&quot;,
+    &quot;go.sdk.automatically.set&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.1.0.zip&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
+    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
-  <component name="RunManager" selected="Gradle.hbuf_idea [runIde]">
+}</component>
+  <component name="RunManager" selected="Gradle.hbuf_idea [buildPlugin]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
         <option name="executionName" />
@@ -248,8 +221,8 @@
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Gradle.hbuf_idea [runIde]" />
         <item itemvalue="Gradle.hbuf_idea [buildPlugin]" />
+        <item itemvalue="Gradle.hbuf_idea [runIde]" />
         <item itemvalue="Gradle.hbuf_idea [clean]" />
       </list>
     </recent_temporary>
@@ -609,7 +582,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat(manage): 更新验证字段配置&#10;&#10;- 修改模板中的验证注释格式&#10;- 添加字段变更跟踪功能支持&#10;- 更新数据请求结构定义方式" />
     <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法" />
     <MESSAGE value="chore(build): 更新项目版本号从 1.2.1.3 到 1.2.2.0" />
     <MESSAGE value="refactor(template): 重构模板文件结构和命名规范&#10;&#10;- 将 InfoPage.vue.vm 中的 el-form 标签属性分行格式化&#10;- 将 Manage.go.vm 中的结构体名称从 Manage 重命名为 Handler&#10;- 更新 NewManage 函数名为 NewHandler 并修改返回类型&#10;- 将所有方法接收器从 *Manage 修改为 *Handler&#10;- 在 Server.go.vm 中添加零计数时的早期返回逻辑&#10;- 更新项目版本号从 1.2.2.0 到 1.2.3.0" />
@@ -634,7 +606,8 @@
     <MESSAGE value="feat(mcp): add confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review generated changes in the IDE, insert them with undo support, and return status and written paths&#10;- Reuse the insertion flow in the Generate Code panel and document MCP insertion setup and usage" />
     <MESSAGE value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
     <MESSAGE value="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler" />
+    <MESSAGE value="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

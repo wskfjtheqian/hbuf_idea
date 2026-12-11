@@ -41,7 +41,7 @@ JAVA_HOME=/opt/idea/jbr ./gradlew check buildPlugin
 
 在 IDEA 的 **Settings → Plugins → Install Plugin from Disk** 中，安装 `build/distributions` 下的 `hbuf_idea-*.zip`，然后重启 IDEA。启用 [IDEA MCP Server](https://www.jetbrains.com/help/idea/mcp-server.html)，连接 AI 客户端并刷新其工具列表。
 
-插件声明支持 IntelliJ IDEA 2026.2 系列（`262.*`）。`check` 会运行测试和 `verifyPlugin`。兼容性检查默认使用构建所用的 IDEA，也可以通过 `-PverificationIdePaths=/path/to/idea1,/path/to/idea2` 检查多套本地安装。
+插件声明支持 IntelliJ IDEA 2026.2 和 2026.3 系列（`262` 至 `263.*`）。`check` 会运行测试和 `verifyPlugin`。兼容性检查默认使用构建所用的 IDEA，也可以通过 `-PverificationIdePaths=/path/to/idea1,/path/to/idea2` 检查多套本地安装。
 
 ### 调用示例
 
