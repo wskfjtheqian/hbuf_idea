@@ -4,12 +4,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="refactor(template): 重构模板中的类型引用和函数调用方式&#10;&#10;- 将 Manage.go.vm 中 App 类型引用统一改为 utils.App&#10;- 在 Server.go.vm 中新增 hsql 包导入&#10;- 将 DbInsert 方法调用添加 hsql.Insert 参数以适配新接口">
-      <change afterPath="$PROJECT_DIR$/src/main/resources/META-INF/hbuf-mcp.xml" afterDir="false" />
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufDataElementImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufDataElementImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufFileEditor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufFileEditor.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/mcp/HbufCodeToolset.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/META-INF/plugin.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -91,40 +91,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Gradle.hbuf_idea [buildPlugin].executor": "Debug",
-    "Gradle.hbuf_idea [clean].executor": "Run",
-    "Gradle.hbuf_idea [runIde].executor": "Debug",
-    "Gradle.hbuf_idea [setupDependencies].executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.go.formatter.settings.were.checked": "true",
-    "RunOnceActivity.go.migrated.go.modules.settings": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "master__edit",
-    "go.import.settings.migrated": "true",
-    "go.sdk.automatically.set": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.2.2.7.zip",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "Project",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.0",
-    "settings.editor.selected.configurable": "preferences.pluginManager",
-    "show.migrate.to.gradle.popup": "false",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Gradle.hbuf_idea [buildPlugin].executor&quot;: &quot;Debug&quot;,
+    &quot;Gradle.hbuf_idea [clean].executor&quot;: &quot;Run&quot;,
+    &quot;Gradle.hbuf_idea [runIde].executor&quot;: &quot;Debug&quot;,
+    &quot;Gradle.hbuf_idea [setupDependencies].executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.go.formatter.settings.were.checked&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.go.migrated.go.modules.settings&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master__edit&quot;,
+    &quot;go.import.settings.migrated&quot;: &quot;true&quot;,
+    &quot;go.sdk.automatically.set&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/dev/2.hbuf/hbuf_idea/build/distributions/hbuf_idea-1.3.0.1.zip&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.mcpserver.settings.filter&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Gradle.hbuf_idea [buildPlugin]">
     <configuration name="hbuf_idea [buildPlugin]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
@@ -569,8 +569,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(ui): 修正查询默认排序逻辑" />
-    <MESSAGE value="fix(ui): 修正查询默认排序逻辑&#10;perf: 优化模板代码和Go代码逻辑" />
     <MESSAGE value="fix(ui): 修复预览布局显示问题和模板调整&#10;fix(ui): 修复搜索布局标签包裹问题&#10;fix(server): 修复时间设置方法调用错误" />
     <MESSAGE value="fix(ui): 修复预览布局显示问题和模板调整  &#10;fix(ui): 修复搜索布局标签包裹问题  &#10;fix(server): 修复时间设置方法调用错误" />
     <MESSAGE value="fix(ui): improve file import checks and enhance form submission logic" />
@@ -594,7 +592,9 @@
     <MESSAGE value="fix(template): 修复导出方法中字段映射的语法错误并补充升序支持&#10;&#10;- 修复 FieldToDbName 调用中变量引用缺少 $ 符号的语法错误&#10;- 新增对 OrderAsc 字段的 FieldToDbName 转换处理&#10;- 版本号升级至 1.2.2.7" />
     <MESSAGE value="refactor(template): 重构模板中字段转换方法调用方式&#10;&#10;- 将两次 FieldToDbName 调用合并为一次 FieldsToDbName 调用&#10;- 简化 Server.go.vm 中导出方法的排序字段转换逻辑&#10;- 项目版本号升级至 1.2.2.8" />
     <MESSAGE value="refactor(template): 重构模板中的类型引用和函数调用方式&#10;&#10;- 将 Manage.go.vm 中 App 类型引用统一改为 utils.App&#10;- 在 Server.go.vm 中新增 hsql 包导入&#10;- 将 DbInsert 方法调用添加 hsql.Insert 参数以适配新接口" />
-    <option name="LAST_COMMIT_MESSAGE" value="refactor(template): 重构模板中的类型引用和函数调用方式&#10;&#10;- 将 Manage.go.vm 中 App 类型引用统一改为 utils.App&#10;- 在 Server.go.vm 中新增 hsql 包导入&#10;- 将 DbInsert 方法调用添加 hsql.Insert 参数以适配新接口" />
+    <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 提取共享代码生成器并接入 Generate Code 面板与 MCP 工具&#10;- 新增 MCP 插件扩展配置和使用文档&#10;- 升级 IntelliJ IDEA SDK 配置至 2026.2，插件最低版本调整为 262&#10;- 项目版本升级至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
+    <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

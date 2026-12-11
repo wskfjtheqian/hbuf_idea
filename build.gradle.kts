@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.hbuf.idea"
-version = "1.3.0.1"
+version = "1.3.0.2"
 
 repositories {
     mavenCentral()
@@ -22,8 +22,7 @@ dependencies {
     compileOnly(fileTree(localIdea) {
         include(
             "lib/*.jar",
-            "plugins/markdown/lib/**/*.jar",
-            "plugins/mcpserver/lib/**/*.jar",
+            "plugins/mcpserver*/lib/**/*.jar",
             "plugins/platform-structureView-plugin/lib/**/*.jar",
         )
     })

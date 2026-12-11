@@ -25,7 +25,7 @@ public class HbufFileEditor extends UserDataHolderBase implements FileEditor {
         this.project = project;
         this.file = file;
 
-        this.editer = new HbufEditerGui((HbufFile) PsiManager.getInstance(project).findFile(file),project);
+        this.editer = new HbufEditerGui((HbufFile) PsiManager.getInstance(project).findFile(file));
     }
 
     @Override
@@ -80,9 +80,6 @@ public class HbufFileEditor extends UserDataHolderBase implements FileEditor {
 
     @Override
     public void dispose() {
-if (editer != null) {
-        editer.dispose();
-}
     }
 
     @Override

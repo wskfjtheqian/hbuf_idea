@@ -10,6 +10,7 @@ import com.intellij.mcpserver.McpToolDescriptor;
 import com.intellij.mcpserver.McpToolSchema;
 import com.intellij.mcpserver.McpToolsProvider;
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -40,21 +41,30 @@ import java.util.concurrent.CompletionException;
 import static kotlinx.serialization.json.JsonElementKt.JsonPrimitive;
 
 public final class HbufCodeToolset implements McpToolsProvider {
+    private static final Logger LOG = Logger.getInstance(HbufCodeToolset.class);
+    private final List<McpTool> tools = createTools();
+
     @Override
     public @NotNull List<McpTool> getTools() {
-        return List.of(new GenerateCodeTool());
+        return tools;
+    }
+
+    private static List<McpTool> createTools() {
+        try {
+            return List.of(new GenerateCodeTool());
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            LOG.warn("Could not register hbuf_generate_code with this version of the IntelliJ MCP Server", exception);
+            return List.of();
+        }
     }
 
     private static final class GenerateCodeTool implements McpTool {
         private static final String NAME = "hbuf_generate_code";
         private static final String CATEGORY = HbufCodeToolset.class.getName();
-        private static final McpToolDescriptor DESCRIPTOR = new McpToolDescriptor(
-                NAME, "Generate Hbuf code",
-                "Generate Hbuf, Go, Vue, or SQL source from a data declaration in a project file. "
-                        + "Returns source artifacts without editing the project.",
-                new McpToolCategory("Hbuf", CATEGORY, false, false),
-                CATEGORY + "." + NAME,
-                new McpToolSchema(new JsonObject(Map.of(
+        private final McpToolDescriptor descriptor;
+
+        private GenerateCodeTool() throws ReflectiveOperationException {
+            var schema = new McpToolSchema(new JsonObject(Map.of(
                         "projectPath", stringParameter("Absolute path to the open IDEA project."),
                         "file", stringParameter("Path to the .hbuf file relative to the open project."),
                         "dataName", stringParameter("Exact name of the data declaration."),
@@ -63,13 +73,44 @@ public final class HbufCodeToolset implements McpToolsProvider {
                                 + "go_manage, vue_list, vue_info, vue_route, vue_lang, sql."),
                         "operations", stringListParameter("Omit to enable all operations or pass [] to enable none. "
                                 + "Supported operations: list, export, add, get, set, del, status.")
-                )), Set.of("file", "dataName"), Map.of(), McpToolSchema.DEFAULT_DEFINITIONS_PATH),
-                null, new ToolAnnotations(null, true, null, null, null)
-        );
+            )), Set.of("file", "dataName"), Map.of(), McpToolSchema.DEFAULT_DEFINITIONS_PATH);
+            descriptor = createDescriptor(schema);
+        }
+
+        // Build 263 added optional display fields to both constructors.
+        private static McpToolDescriptor createDescriptor(McpToolSchema schema) throws ReflectiveOperationException {
+            McpToolCategory category;
+            try {
+                category = McpToolCategory.class.getConstructor(
+                        String.class, String.class, boolean.class, boolean.class, String.class, String.class
+                ).newInstance("Hbuf", CATEGORY, false, false, null, null);
+            } catch (NoSuchMethodException ignored) {
+                category = McpToolCategory.class.getConstructor(
+                        String.class, String.class, boolean.class, boolean.class
+                ).newInstance("Hbuf", CATEGORY, false, false);
+            }
+
+            String title = "Generate Hbuf code";
+            String description = "Generate Hbuf, Go, Vue, or SQL source from a data declaration in a project file. "
+                    + "Returns source artifacts without editing the project.";
+            String qualifiedName = CATEGORY + "." + NAME;
+            var annotations = new ToolAnnotations(null, true, null, null, null);
+            try {
+                return McpToolDescriptor.class.getConstructor(
+                        String.class, String.class, String.class, String.class, McpToolCategory.class,
+                        String.class, McpToolSchema.class, McpToolSchema.class, ToolAnnotations.class
+                ).newInstance(NAME, title, description, null, category, qualifiedName, schema, null, annotations);
+            } catch (NoSuchMethodException ignored) {
+                return McpToolDescriptor.class.getConstructor(
+                        String.class, String.class, String.class, McpToolCategory.class,
+                        String.class, McpToolSchema.class, McpToolSchema.class, ToolAnnotations.class
+                ).newInstance(NAME, title, description, category, qualifiedName, schema, null, annotations);
+            }
+        }
 
         @Override
         public @NotNull McpToolDescriptor getDescriptor() {
-            return DESCRIPTOR;
+            return descriptor;
         }
 
         @Override

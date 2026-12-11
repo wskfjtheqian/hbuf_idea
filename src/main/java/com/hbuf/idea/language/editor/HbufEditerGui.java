@@ -3,24 +3,23 @@ package com.hbuf.idea.language.editor;
 import com.hbuf.idea.language.generator.HbufCodeGenerator;
 import com.hbuf.idea.language.psi.HbufDataElement;
 import com.hbuf.idea.language.psi.HbufFile;
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
-import com.intellij.openapi.fileEditor.TextEditorWithPreview;
-import com.intellij.openapi.project.Project;
 import com.intellij.psi.util.PsiTreeUtil;
-import com.intellij.testFramework.LightVirtualFile;
 import com.intellij.ui.OnePixelSplitter;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
-import org.intellij.plugins.markdown.lang.MarkdownFileType;
-import org.intellij.plugins.markdown.ui.preview.MarkdownEditorWithPreview;
-import org.intellij.plugins.markdown.ui.preview.MarkdownSplitEditorProvider;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DefaultStyledDocument;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -30,34 +29,25 @@ import java.util.Map;
 
 public class HbufEditerGui extends JPanel {
     private final HbufFile file;
-    private final Project project;
+    private final JTextPane preview = new JTextPane();
     private final Map<String, CollapsibleCheckBoxPanel> operationPanels = new LinkedHashMap<>();
 
     DefaultListModel<String> listModel = new DefaultListModel<>();
-    private LightVirtualFile vFile;
     private String listSelected;
 
     private JList<String> dataList;
-    private MarkdownEditorWithPreview mdEditor;
 
-    public HbufEditerGui(@Nullable HbufFile file, Project project) {
+    public HbufEditerGui(@Nullable HbufFile file) {
         this.file = file;
-        this.project = project;
+        preview.setEditable(false);
+        preview.setBorder(JBUI.Borders.empty(8, 12));
         add(createComponent());
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
     }
 
     public JComponent createComponent() {
         dataList = new JBList<>(listModel);
         JBScrollPane leftPanel = new JBScrollPane(dataList);
-
-        this.vFile = new LightVirtualFile("temp.md", MarkdownFileType.INSTANCE, "");
-        vFile.setWritable(true);
-
-        MarkdownSplitEditorProvider provider = new MarkdownSplitEditorProvider();
-        mdEditor = (MarkdownEditorWithPreview) provider.createEditor(project, vFile);
-        mdEditor.setLayout(TextEditorWithPreview.Layout.SHOW_PREVIEW);
 
         CollapsibleCheckBoxGroup group = new CollapsibleCheckBoxGroup(true);
         addOperationPanel(group, "list", "List");
@@ -70,8 +60,7 @@ public class HbufEditerGui extends JPanel {
 
         OnePixelSplitter rightSplitter = new OnePixelSplitter(false, 0.3f);
         rightSplitter.setFirstComponent(group);
-        rightSplitter.setSecondComponent(mdEditor.getComponent());
-
+        rightSplitter.setSecondComponent(new JBScrollPane(preview));
 
         OnePixelSplitter leftSplitter = new OnePixelSplitter(false, 0.3f);
         leftSplitter.setFirstComponent(leftPanel);
@@ -113,10 +102,6 @@ public class HbufEditerGui extends JPanel {
     }
 
 
-    public void dispose() {
-        this.mdEditor.dispose();
-    }
-
     public void generateCode() {
         if (file == null || listSelected == null) {
             return;
@@ -129,21 +114,35 @@ public class HbufEditerGui extends JPanel {
             }
         });
 
-        StringBuilder code = new StringBuilder();
         try {
             List<HbufCodeGenerator.Artifact> artifacts = ReadAction.compute(
                     () -> HbufCodeGenerator.generate(file, listSelected, null, operations));
-            for (HbufCodeGenerator.Artifact artifact : artifacts) {
-                code.append("### ").append(artifact.title()).append("\n")
-                        .append("```").append(artifact.language()).append("\n")
-                        .append(artifact.content())
-                        .append("```\n\n");
-            }
+            showPreview(artifacts);
         } catch (IllegalArgumentException e) {
-            code.append(e.getMessage());
+            preview.setDocument(new DefaultStyledDocument());
+            preview.setText(e.getMessage());
         }
+    }
 
-        ApplicationManager.getApplication().runWriteAction(
-                () -> mdEditor.getEditor().getDocument().setText(code.toString()));
+    private void showPreview(List<HbufCodeGenerator.Artifact> artifacts) {
+        SimpleAttributeSet headingStyle = new SimpleAttributeSet();
+        StyleConstants.setBold(headingStyle, true);
+        StyleConstants.setFontSize(headingStyle, preview.getFont().getSize() + 2);
+
+        SimpleAttributeSet codeStyle = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(codeStyle, Font.MONOSPACED);
+
+        DefaultStyledDocument document = new DefaultStyledDocument();
+        try {
+            for (HbufCodeGenerator.Artifact artifact : artifacts) {
+                document.insertString(document.getLength(), artifact.title() + "\n", headingStyle);
+                String separator = artifact.content().endsWith("\n") ? "\n" : "\n\n";
+                document.insertString(document.getLength(), artifact.content() + separator, codeStyle);
+            }
+        } catch (BadLocationException e) {
+            throw new IllegalStateException("Could not render the generated code preview", e);
+        }
+        preview.setDocument(document);
+        preview.setCaretPosition(0);
     }
 }
