@@ -33,11 +33,16 @@ import org.jetbrains.concurrency.CancellablePromise;
 
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
+import javax.swing.text.AbstractDocument;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultStyledDocument;
+import javax.swing.text.ParagraphView;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledEditorKit;
+import javax.swing.text.ViewFactory;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -342,13 +347,40 @@ public class HbufEditerGui extends JPanel {
     private record CodeBlock(int start, int lastCharacter) {
     }
 
+    private static final class NoWrapEditorKit extends StyledEditorKit {
+        @Override
+        public ViewFactory getViewFactory() {
+            ViewFactory styledViews = super.getViewFactory();
+            return element -> AbstractDocument.ParagraphElementName.equals(element.getName())
+                    ? new ParagraphView(element) {
+                        @Override
+                        public int getFlowSpan(int rowIndex) {
+                            return Integer.MAX_VALUE;
+                        }
+                    }
+                    : styledViews.create(element);
+        }
+    }
+
     private static final class CodePreview extends JTextPane {
         private List<CodeBlock> blocks = List.of();
 
         private CodePreview() {
+            setEditorKit(new NoWrapEditorKit());
             setEditable(false);
             setOpaque(false);
             setBorder(JBUI.Borders.empty(16, 24));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return getUI().getPreferredSize(this);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return getParent() instanceof JViewport viewport
+                    && getPreferredSize().width <= viewport.getExtentSize().width;
         }
 
         private void showDocument(DefaultStyledDocument document, List<CodeBlock> blocks) {

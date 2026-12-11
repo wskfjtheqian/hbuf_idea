@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class HbufCodeGenerator {
     public record Artifact(String kind, String language, String content, String title) {
@@ -72,6 +73,10 @@ public final class HbufCodeGenerator {
             "hbuf_server", "hbuf_manage", "go_server", "go_manage", "vue_list", "vue_info", "vue_route");
     private static final Set<String> KEY_TYPES = Set.of("string", "int8", "int16", "int32", "int64",
             "uint8", "uint16", "uint32", "uint64");
+    // A matched qualifier belongs to the schema, even when the table name is already normalized.
+    private static final Pattern SQL_TABLE_PREFIX = Pattern.compile(
+            "(?<schema>(?:(?:[\\p{L}\\p{N}_$]+|`(?:[^`]|``)*`|\"(?:[^\"]|\"\")*\")\\s*\\.\\s*)?+)"
+                    + "(?<quote>[`\"]?)_+");
 
     private static final VelocityEngine ENGINE;
 
@@ -187,8 +192,7 @@ public final class HbufCodeGenerator {
             });
         }
         if (sql) {
-            String table = databaseOptions(declaration).get("name");
-            context.put("sqlTable", table == null || table.isBlank() ? sqlName(dataName) : table);
+            context.put("sqlTable", sqlTableName(declaration));
             context.put("fields", sqlFields(fields, HbufSqlEnums.visibleTypes(file)));
             context.put("hasDbKey", key != null);
         }
@@ -313,6 +317,23 @@ public final class HbufCodeGenerator {
             }
         }
         return options;
+    }
+
+    private static String sqlTableName(HbufDataElement declaration) {
+        String table = databaseOptions(declaration).getOrDefault("name", "").strip();
+        if (table.isEmpty()) {
+            return sqlName(declaration.getName());
+        }
+        var prefix = SQL_TABLE_PREFIX.matcher(table);
+        if (!prefix.lookingAt()) {
+            return table;
+        }
+        String quote = prefix.group("quote");
+        String name = table.substring(prefix.end());
+        if (name.equals(quote)) {
+            name = sqlName(declaration.getName()) + quote;
+        }
+        return prefix.group("schema") + quote + name;
     }
 
     private static String sqlName(String name) {

@@ -19,10 +19,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata">
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="chore(build): support IntelliJ IDEA 2026.3&#10;&#10;- Add Jackson Core for independent JSON template rendering and merging&#10;- Update README compatibility details">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/generator/HbufCodeGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/generator/HbufCodeGeneratorTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/generator/HbufCodeGeneratorTest.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -582,7 +583,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="refactor(psi): 重构 PSI 元素实现以使用列表方法" />
     <MESSAGE value="chore(build): 更新项目版本号从 1.2.1.3 到 1.2.2.0" />
     <MESSAGE value="refactor(template): 重构模板文件结构和命名规范&#10;&#10;- 将 InfoPage.vue.vm 中的 el-form 标签属性分行格式化&#10;- 将 Manage.go.vm 中的结构体名称从 Manage 重命名为 Handler&#10;- 更新 NewManage 函数名为 NewHandler 并修改返回类型&#10;- 将所有方法接收器从 *Manage 修改为 *Handler&#10;- 在 Server.go.vm 中添加零计数时的早期返回逻辑&#10;- 更新项目版本号从 1.2.2.0 到 1.2.3.0" />
     <MESSAGE value="refactor(completion): 优化代码补全功能并更新版本号&#10;&#10;- 在 HbufCompletionContributor 中添加 formAttr 和 tableAttr 补全项&#10;- 更新项目版本号从 1.2.2.1 到 1.2.2.3&#10;- 重构模板文件结构和命名规范，将 Manage 重命名为 Handler&#10;- 添加零计数时的早期返回逻辑优化性能" />
@@ -607,7 +607,8 @@
     <MESSAGE value="feat(mcp): add IDE-confirmed code insertion tool&#10;&#10;- Add `hbuf_insert_code` to review and insert generated artifacts using project settings, with status and written paths returned to MCP callers&#10;- Share the insertion flow with the Generate Code panel and document MCP insertion setup and usage" />
     <MESSAGE value="feat(completion): complete annotation values from project declarations&#10;&#10;- Suggest data tables, server methods, and enum values in annotation strings, with automatic completion after typing a dot&#10;- Reuse enum description parsing for SQL metadata and completion labels&#10;- Register the annotation typed handler" />
     <MESSAGE value="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(editor): improve generated code insertion workflow&#10;&#10;- Support SQL table definitions, detect matching existing output files, and report IDE changes that still need saving&#10;- Refine insertion planning and source checks, and update generated templates&#10;- Upgrade the Gradle wrapper and clean up annotation completion handler registration&#10;- Update plugin vendor metadata" />
+    <MESSAGE value="chore(build): support IntelliJ IDEA 2026.3&#10;&#10;- Add Jackson Core for independent JSON template rendering and merging&#10;- Update README compatibility details" />
+    <option name="LAST_COMMIT_MESSAGE" value="chore(build): support IntelliJ IDEA 2026.3&#10;&#10;- Add Jackson Core for independent JSON template rendering and merging&#10;- Update README compatibility details" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

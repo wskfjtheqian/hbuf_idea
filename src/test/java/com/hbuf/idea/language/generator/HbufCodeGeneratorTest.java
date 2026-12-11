@@ -31,6 +31,27 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
             data Response {
                 string message = 1
             }
+
+            [db:name="_monitor_channel"]
+            data LegacyMonitorChannel {
+                [db:name="_id"; key="true"]
+                int64 id = 1
+            }
+
+            [db:name="_ops.`__monitor_channel`"]
+            data QualifiedMonitorChannel {
+                [db:key="true"] int64 id = 1
+            }
+
+            [db:name="_ops.monitor_channel"]
+            data ExistingMonitorChannel {
+                [db:key="true"] int64 id = 1
+            }
+
+            [db:name="__"]
+            data FallbackMonitorChannel {
+                [db:key="true"] int64 id = 1
+            }
             """;
 
     public void testExportGeneratesItsQueryBaseWithoutListEndpoint() {
@@ -83,6 +104,21 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         } catch (IllegalArgumentException error) {
             assertTrue(error.getMessage(), error.getMessage().contains("Response"));
         }
+    }
+
+    public void testSqlStripsLeadingUnderscoresFromTheTableNameOnly() {
+        String sql = generate("LegacyMonitorChannel", List.of("sql"), List.of()).get("sql").content();
+        assertTrue(sql, sql.startsWith("create table monitor_channel("));
+        assertTrue(sql, sql.contains("primary key (_id)"));
+
+        String qualified = generate("QualifiedMonitorChannel", List.of("sql"), List.of()).get("sql").content();
+        assertTrue(qualified, qualified.startsWith("create table _ops.`monitor_channel`("));
+
+        String existing = generate("ExistingMonitorChannel", List.of("sql"), List.of()).get("sql").content();
+        assertTrue(existing, existing.startsWith("create table _ops.monitor_channel("));
+
+        String fallback = generate("FallbackMonitorChannel", List.of("sql"), List.of()).get("sql").content();
+        assertTrue(fallback, fallback.startsWith("create table fallback_monitor_channel("));
     }
 
     private Map<String, HbufCodeGenerator.Artifact> generate(String name, List<String> targets, List<String> operations) {
