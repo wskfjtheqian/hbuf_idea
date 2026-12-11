@@ -20,7 +20,7 @@
   import SearchLayout from "@/components/SearchLayout.vue";
 
   const ${goPackage}Api: ${util.upperFirst(${goPackage})}Manage = new ${util.upperFirst(${goPackage})}ManageClient(NetApi.instance.client)
-  const locale = useLocale()
+  const {t} = useLocale()
   const queryFormRef = ref<FormInstance>()
   const query = ref<MgList${dataName}Req>(new MgList${dataName}Req())
   const ${dataName}List = ref<${dataName}[]>([])
@@ -68,13 +68,13 @@
       return ${goPackage}Api.mgStatus${dataName}(req)
     });
     selection.value.forEach((value) => value.status = status)
-    ElMessage.success(locale.t("public.modifiedSuccessfully"))
+    ElMessage.success(t("public.modifiedSuccessfully"))
   }
 #end
 
 #if (${genDel} == true)
   const handleDelete = async () => {
-    await ElMessageBox.confirm(locale.t('public.deleteConfirm', {name: locale.t('public.selectedItem')}))
+    await ElMessageBox.confirm(t('public.deleteConfirm', {name: t('public.selectedItem')}))
 
     await tryCatch({}, () => {
       let req = new MgDel${dataName}Req();
@@ -82,7 +82,7 @@
       return ${goPackage}Api.mgDel${dataName}(req)
     });
     searchForm()
-    ElMessage.success(locale.t("public.deleteSuccessfully"))
+    ElMessage.success(t("public.deleteSuccessfully"))
   }
 #end
 
@@ -106,7 +106,7 @@
       req.zoneOffset = zoneOffset
       return ${goPackage}Api.mgExport${dataName}(req)
     });
-    ElMessage.success(locale.t("public.exportSuccessfully"))
+    ElMessage.success(t("public.exportSuccessfully"))
   }
 #end
 

@@ -26,6 +26,8 @@
         <lang.commenter
                 language="Hbuf"
                 implementationClass="com.hbuf.idea.language.HbufCommenter"/>
+        <codeInsight.lineMarkerProvider language=""
+                                        implementationClass="com.hbuf.idea.language.navigation.HbufGeneratedNavigation"/>
         <codeInsight.lineMarkerProvider language="Hbuf"
                                         implementationClass="com.hbuf.idea.language.HbufLineMarkerProvider"/>
         <lang.refactoringSupport language="Hbuf"

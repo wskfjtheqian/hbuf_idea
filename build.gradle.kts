@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hbuf.idea"
-version = "1.3.0.2"
+version = "1.3.1.0"
 
 repositories {
     mavenCentral()
