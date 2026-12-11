@@ -8,10 +8,12 @@ import com.intellij.openapi.editor.colors.EditorColorsManager;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.ui.ColorUtil;
 import com.intellij.ui.OnePixelSplitter;
+import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.WrapLayout;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,6 +23,8 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultStyledDocument;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -35,61 +39,66 @@ import java.util.Map;
 public class HbufEditerGui extends JPanel {
     private final HbufFile file;
     private final CodePreview preview = new CodePreview();
-    private final Map<String, CollapsibleCheckBoxPanel> operationPanels = new LinkedHashMap<>();
+    private final Map<String, JBCheckBox> operationCheckBoxes = new LinkedHashMap<>();
 
     DefaultListModel<String> listModel = new DefaultListModel<>();
     private String listSelected;
+    private boolean refreshingDataList;
 
     private JList<String> dataList;
 
     public HbufEditerGui(@Nullable HbufFile file) {
+        super(new BorderLayout());
         this.file = file;
         add(createComponent());
-        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
     }
 
-    public JComponent createComponent() {
+    private JComponent createComponent() {
         dataList = new JBList<>(listModel);
+        dataList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JBScrollPane leftPanel = new JBScrollPane(dataList);
 
-        CollapsibleCheckBoxGroup group = new CollapsibleCheckBoxGroup(true);
-        addOperationPanel(group, "list", "List");
-        addOperationPanel(group, "export", "Export");
-        addOperationPanel(group, "add", "Add");
-        addOperationPanel(group, "get", "Get");
-        addOperationPanel(group, "set", "Set");
-        addOperationPanel(group, "del", "Del");
-        addOperationPanel(group, "status", "Status");
+        JPanel options = new JPanel(new WrapLayout(FlowLayout.LEADING, JBUI.scale(10), JBUI.scale(3)));
+        options.setBorder(JBUI.Borders.empty(5, 2));
+        options.add(new JBLabel("Operations"));
+        addOperationCheckBox(options, "list", "List");
+        addOperationCheckBox(options, "export", "Export");
+        addOperationCheckBox(options, "add", "Add");
+        addOperationCheckBox(options, "get", "Get");
+        addOperationCheckBox(options, "set", "Set");
+        addOperationCheckBox(options, "del", "Del");
+        addOperationCheckBox(options, "status", "Status");
 
-        OnePixelSplitter rightSplitter = new OnePixelSplitter(false, 0.3f);
-        rightSplitter.setFirstComponent(group);
-        rightSplitter.setSecondComponent(new JBScrollPane(preview));
+        JPanel rightPanel = new JPanel(new BorderLayout());
+        rightPanel.add(options, BorderLayout.NORTH);
+        rightPanel.add(new JBScrollPane(preview), BorderLayout.CENTER);
 
         OnePixelSplitter leftSplitter = new OnePixelSplitter(false, 0.3f);
         leftSplitter.setFirstComponent(leftPanel);
-        leftSplitter.setSecondComponent(rightSplitter);
+        leftSplitter.setSecondComponent(rightPanel);
 
         dataList.addListSelectionListener(this::onListSelection);
         return leftSplitter;
     }
 
-    private void addOperationPanel(CollapsibleCheckBoxGroup group, String operation, String label) {
-        CollapsibleCheckBoxPanel panel = new CollapsibleCheckBoxPanel(label, new JBLabel(""), true);
-        panel.getCheckBox().addChangeListener(event -> generateCode());
-        operationPanels.put(operation, panel);
-        group.addPanel(panel);
+    private void addOperationCheckBox(JPanel options, String operation, String label) {
+        JBCheckBox checkBox = new JBCheckBox(label, true);
+        checkBox.addItemListener(event -> generateCode());
+        operationCheckBoxes.put(operation, checkBox);
+        options.add(checkBox);
     }
 
     private void onListSelection(ListSelectionEvent e) {
-        if (!e.getValueIsAdjusting()) {
+        if (!refreshingDataList && !e.getValueIsAdjusting()) {
             this.listSelected = dataList.getSelectedValue();
-            if (listSelected != null) {
-                this.generateCode();
-            }
+            this.generateCode();
         }
     }
 
     private void setDataList() {
+        if (file == null) {
+            return;
+        }
         @NotNull Collection<HbufDataElement> dataElements = PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class);
 
         for (HbufDataElement element : dataElements) {
@@ -100,19 +109,42 @@ public class HbufEditerGui extends JPanel {
     @Override
     public void addNotify() {
         super.addNotify();
-        listModel.clear();
-        setDataList();
+        refreshDataList(listSelected);
     }
 
+    @Nullable String getSelectedDataName() {
+        return listSelected;
+    }
+
+    void restoreSelectedDataName(@Nullable String name) {
+        listSelected = name;
+        if (isDisplayable()) {
+            refreshDataList(name);
+        }
+    }
+
+    private void refreshDataList(@Nullable String name) {
+        refreshingDataList = true;
+        try {
+            listModel.clear();
+            setDataList();
+            dataList.setSelectedValue(name, false);
+        } finally {
+            refreshingDataList = false;
+        }
+        listSelected = dataList.getSelectedValue();
+        generateCode();
+    }
 
     public void generateCode() {
         if (file == null || listSelected == null) {
+            preview.showDocument(new DefaultStyledDocument(), List.of());
             return;
         }
 
         List<String> operations = new ArrayList<>();
-        operationPanels.forEach((operation, panel) -> {
-            if (panel.getCheckBox().isSelected()) {
+        operationCheckBoxes.forEach((operation, checkBox) -> {
+            if (checkBox.isSelected()) {
                 operations.add(operation);
             }
         });

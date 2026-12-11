@@ -45,17 +45,21 @@ public class HbufFileEditor extends UserDataHolderBase implements FileEditor {
 
     @Override
     public void setState(@NotNull FileEditorState fileEditorState) {
-
+        if (fileEditorState instanceof State state) {
+            editer.restoreSelectedDataName(state.selectedDataName());
+        }
     }
 
     @Override
     public @NotNull FileEditorState getState(@NotNull FileEditorStateLevel level) {
-        return new FileEditorState() {
-            @Override
-            public boolean canBeMergedWith(@NotNull FileEditorState fileEditorState, @NotNull FileEditorStateLevel fileEditorStateLevel) {
-                return false;
-            }
-        };
+        return new State(editer.getSelectedDataName());
+    }
+
+    record State(@Nullable String selectedDataName) implements FileEditorState {
+        @Override
+        public boolean canBeMergedWith(@NotNull FileEditorState previous, @NotNull FileEditorStateLevel level) {
+            return equals(previous);
+        }
     }
 
     @Override
