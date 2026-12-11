@@ -1,11 +1,16 @@
 <idea-plugin>
     <id>org.example.hbuf_idea</id>
-    <name>Plugin display name here</name>
+    <name>Hbuf IDL</name>
     <vendor email="support@yourcompany.com" url="http://www.yourcompany.com">YourCompany</vendor>
 
     <description><![CDATA[
-    Enter short description for your plugin here.<br>
-    <em>most HTML tags may be used</em>
+    <p>Edit Hbuf interface definitions in IntelliJ-based IDEs with syntax highlighting, formatting,
+    completion, and declaration navigation.</p>
+    <ul>
+        <li>Jump between Hbuf declarations and their generated Go and TypeScript code using editor gutter icons.</li>
+        <li>Generate and preview Hbuf, Go, Vue, TypeScript, JSON, and SQL code from Hbuf data declarations.</li>
+        <li>Generate code from an AI client through the <code>hbuf_generate_code</code> MCP tool.</li>
+    </ul>
     ]]></description>
 
     <!-- please see https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html
