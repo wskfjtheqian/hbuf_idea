@@ -136,14 +136,20 @@
 
 #if (${genGet} == true)
   const handleInfo = (info: ${dataName}) => {
+#if ($dbKeyEnum)
+    const id = info.${dbKeyTsName}?.value
+    if (id == null) return
+#else
+    const id = info.${dbKeyTsName}
+#end
     router.push({
       name: "nav.${util.lowerFirst(${dataName})}.get",
       params: {
-        id: String(info.${dbKeyTsName}),
+        id: String(id),
 #if ($dataHasName)
-        name: info.name?.toString() ?? String(info.${dbKeyTsName}),
+        name: info.name?.toString() ?? String(id),
 #else
-        name: String(info.${dbKeyTsName}),
+        name: String(id),
 #end
       },
     })

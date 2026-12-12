@@ -25,6 +25,12 @@ Vue Router 追加到现有路由数组。同名路由保留原定义，并在其
 | `${goPackage}` | 当前文件的 `package go` 值。其他语言可用相同写法，例如 `${tsPackage}`。 |
 | `${goPackagePath}` | 把包名中的 `.` 转成目录分隔符。例如 `billing.api` 变为 `billing/api`。 |
 
+## 项目自定义模板
+
+在 **Generate Code → Settings… → Templates** 选择要覆盖的产物，例如 **Vue Router Code**，编辑其 Velocity 模板后保存。每个产物可单独配置。点击 **Restore Built-in** 或清空编辑框即可恢复内置模板。编辑框预填内置模板，便于沿用 `$dataName`、`$goPackage`、`$genGet` 等当前产物使用的变量。
+
+插入路径和模板保存在当前项目的 `.idea/hbufCodeGeneration.xml`。Generate Code、`hbuf_generate_code` 和 `hbuf_insert_code` 都使用该项目的模板。IDEA 信任项目后可执行自定义模板。用于插入的自定义产物应保持相应的 Hbuf、Go、Vue、JSON 或 SQL 结构，以便预览、合并和确认。
+
 ## 通过 MCP 生成和插入代码
 
 Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `hbuf_generate_code`。工具读取当前项目里的 `.hbuf` 文件和指定的 `data` 声明，并返回生成的源码。
@@ -33,10 +39,10 @@ Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `h
 
 ### 构建与安装
 
-使用 JDK 25 构建，可以直接使用 IntelliJ IDEA 2026.2 自带的 JBR。默认从 `/opt/idea` 读取 IDEA SDK。IDEA 安装在其他位置时，用 `-PmcpIdePath` 指定安装目录。macOS 使用应用包里的 `Contents` 目录作为 IDEA SDK。
+IntelliJ IDEA 从 2026.2 起使用 Java 25。Gradle 可以用系统的 Java 17 或更新版本启动，编译时自动使用所选 IDEA 自带的 JBR。默认从 `/opt/idea` 读取 IDEA SDK。IDEA 安装在其他位置时，用 `-PmcpIdePath` 指定安装目录，macOS 请指向应用包里的 `Contents`。如果自带的 JBR 缺少 `javac`，Gradle 会查找本机安装的 JDK 25。
 
 ```bash
-JAVA_HOME=/opt/idea/jbr ./gradlew check buildPlugin
+./gradlew check buildPlugin
 ```
 
 在 IDEA 的 **Settings → Plugins → Install Plugin from Disk** 中，安装 `build/distributions` 下的 `hbuf_idea-*.zip`，然后重启 IDEA。启用 [IDEA MCP Server](https://www.jetbrains.com/help/idea/mcp-server.html)，连接 AI 客户端并刷新其工具列表。

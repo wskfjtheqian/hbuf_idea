@@ -9,6 +9,9 @@ group = "com.hbuf.idea"
 version = "1.3.1.0"
 
 val localIdea = file(providers.gradleProperty("mcpIdePath").getOrElse("/opt/idea"))
+val ideaJavac = listOf("jbr/bin/javac", "jbr/bin/javac.exe", "jbr/Contents/Home/bin/javac")
+    .map(localIdea::resolve)
+    .firstOrNull { it.isFile }
 val verificationIdePaths = providers.gradleProperty("verificationIdePaths")
     .map { paths -> paths.split(',').map(String::trim) }
     .getOrElse(listOf(localIdea.absolutePath))
@@ -36,6 +39,13 @@ dependencies {
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+ideaJavac?.let { javac ->
+    tasks.withType<JavaCompile>().configureEach {
+        options.isFork = true
+        options.forkOptions.executable = javac.absolutePath
+    }
 }
 
 sourceSets.main {
@@ -70,6 +80,10 @@ intellijPlatform {
     publishing {
         token.set(providers.environmentVariable("PUBLISH_TOKEN"))
     }
+}
+
+tasks.verifyPlugin {
+    javaLauncher.set(runtimeLauncher)
 }
 
 tasks.check {

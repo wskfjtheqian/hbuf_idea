@@ -52,15 +52,18 @@ public final class HbufCodeInsertion {
         private final HbufFile source;
         private final String dataName;
         private final List<Artifact> artifacts;
+        private final Map<String, String> templates;
         private final @Nullable Document document;
         private final @Nullable VirtualFile file;
         private final CharSequence sourceText;
         private final String sourcePath;
 
-        private Generation(HbufFile source, String dataName, List<Artifact> artifacts, @Nullable Document document) {
+        private Generation(HbufFile source, String dataName, List<Artifact> artifacts, Map<String, String> templates,
+                           @Nullable Document document) {
             this.source = source;
             this.dataName = dataName;
             this.artifacts = artifacts;
+            this.templates = templates;
             this.document = document;
             file = source.getVirtualFile();
             sourceText = document == null ? source.getText() : document.getImmutableCharSequence();
@@ -77,6 +80,9 @@ public final class HbufCodeInsertion {
                     || !sourcePath.equals(file == null ? source.getName() : file.getUrl())
                     || !StringUtil.equals(sourceText, document == null ? source.getText() : document.getImmutableCharSequence())) {
                 throw new IllegalArgumentException("The Hbuf source changed. Generate and review the code again.");
+            }
+            if (!templates.equals(HbufInsertionSettings.getInstance(source.getProject()).getTemplates())) {
+                throw new IllegalArgumentException("Project templates changed. Generate and review the code again.");
             }
         }
     }
@@ -99,7 +105,9 @@ public final class HbufCodeInsertion {
         if (document != null && !manager.isCommitted(document)) {
             throw new IllegalArgumentException("The Hbuf source is still being updated. Generate again after it is ready.");
         }
-        return new Generation(source, dataName, HbufCodeGenerator.generate(source, dataName, targets, operations), document);
+        var templates = HbufInsertionSettings.getInstance(source.getProject()).getTemplates();
+        return new Generation(source, dataName, HbufCodeGenerator.generate(source, dataName, targets, operations, templates),
+                templates, document);
     }
 
     public static CompletableFuture<Result> confirmAndInsert(Generation generation, @Nullable JComponent parent,

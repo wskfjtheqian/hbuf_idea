@@ -1,6 +1,7 @@
 package com.hbuf.idea.language.generator;
 
 import com.hbuf.idea.language.editor.HbufDataField;
+import com.hbuf.idea.language.editor.HbufInsertionSettings;
 import com.hbuf.idea.language.editor.VelocityUtil;
 import com.hbuf.idea.language.psi.HbufAnnotationElement;
 import com.hbuf.idea.language.psi.HbufAnnotationGroupElement;
@@ -9,6 +10,7 @@ import com.hbuf.idea.language.psi.HbufDataFieldElement;
 import com.hbuf.idea.language.psi.HbufEnumElement;
 import com.hbuf.idea.language.psi.HbufFile;
 import com.hbuf.idea.language.psi.HbufUtil;
+import com.intellij.ide.impl.TrustedProjects;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiNamedElement;
@@ -16,12 +18,14 @@ import com.intellij.psi.util.PsiTreeUtil;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
 import org.apache.velocity.app.VelocityEngine;
+import org.apache.velocity.exception.VelocityException;
+import org.apache.velocity.runtime.resource.loader.StringResourceLoader;
+import org.apache.velocity.util.introspection.SecureUberspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -79,6 +83,7 @@ public final class HbufCodeGenerator {
                     + "(?<quote>[`\"]?)_+");
 
     private static final VelocityEngine ENGINE;
+    private static final VelocityEngine PROJECT_TEMPLATE_ENGINE;
 
     static {
         Properties properties = new Properties();
@@ -88,6 +93,14 @@ public final class HbufCodeGenerator {
         ENGINE.setProperty(Velocity.INPUT_ENCODING, "UTF-8");
         ENGINE.setProperty("file.resource.loader.unicode", "true");
         ENGINE.init();
+
+        PROJECT_TEMPLATE_ENGINE = new VelocityEngine();
+        PROJECT_TEMPLATE_ENGINE.setProperty("resource.loaders", "string");
+        PROJECT_TEMPLATE_ENGINE.setProperty("resource.loader.string.class", StringResourceLoader.class.getName());
+        PROJECT_TEMPLATE_ENGINE.setProperty("resource.loader.string.repository.static", false);
+        PROJECT_TEMPLATE_ENGINE.setProperty("introspector.uberspect.class", SecureUberspector.class.getName());
+        PROJECT_TEMPLATE_ENGINE.setProperty("velocimacro.inline.local_scope", true);
+        PROJECT_TEMPLATE_ENGINE.init();
     }
 
     private HbufCodeGenerator() {
@@ -101,6 +114,19 @@ public final class HbufCodeGenerator {
         return Collections.unmodifiableMap(titles);
     }
 
+    public static String defaultTemplate(String kind) {
+        return readTemplate(templateFor(kind).resource());
+    }
+
+    public static String targetLanguage(String kind) {
+        return templateFor(kind).language();
+    }
+
+    private static Template templateFor(String kind) {
+        return TEMPLATES.stream().filter(template -> template.kind().equals(kind)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown generation target '" + kind + "'."));
+    }
+
     /**
      * Generates source from the named declaration in template order. Null targets or operations
      * select all known options, and empty lists select none. Targets that do not apply to the
@@ -109,6 +135,12 @@ public final class HbufCodeGenerator {
     public static @NotNull List<Artifact> generate(
             @NotNull HbufFile file, @NotNull String dataName,
             @Nullable List<String> targets, @Nullable List<String> operations) {
+        return generate(file, dataName, targets, operations, HbufInsertionSettings.getInstance(file.getProject()).getTemplates());
+    }
+
+    public static @NotNull List<Artifact> generate(
+            @NotNull HbufFile file, @NotNull String dataName, @Nullable List<String> targets,
+            @Nullable List<String> operations, @NotNull Map<String, String> projectTemplates) {
         Set<String> requestedTargets = resolveOptions(targets, TARGET_NAMES, "target");
         Set<String> selectedOperations = resolveOptions(operations, OPERATIONS.keySet(), "operation");
         HbufDataElement declaration = PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class).stream()
@@ -146,9 +178,12 @@ public final class HbufCodeGenerator {
             throw new IllegalArgumentException(dataName + " needs one database key marked with [db:key=\"true\"] for the selected targets and operations.");
         }
         var keyType = key == null ? null : key.element().getTypeStatement().getTypeBase();
-        if (key != null && (requiresKey || sql) && (keyType == null || !KEY_TYPES.contains(keyType.getName()))) {
+        boolean namedKeyType = keyType != null && keyType.getIdentName() != null;
+        Map<String, PsiNamedElement> visibleTypes = sql || namedKeyType ? HbufSqlEnums.visibleTypes(file) : Map.of();
+        boolean enumKey = namedKeyType && visibleTypes.get(keyType.getName()) instanceof HbufEnumElement;
+        if (key != null && (requiresKey || sql) && (keyType == null || (!enumKey && !KEY_TYPES.contains(keyType.getName())))) {
             throw new IllegalArgumentException("Database key '" + key.element().getName() + "' in " + dataName
-                    + " must use a scalar string or integer type for the selected targets and operations.");
+                    + " must use a scalar string, integer, or visible enum type for the selected targets and operations.");
         }
         boolean numericId = keyType != null && "int64".equals(keyType.getName()) && selectedOperations.contains("add");
         if (!numericId) {
@@ -164,6 +199,7 @@ public final class HbufCodeGenerator {
         context.put("genListQuery", selectedOperations.contains("list") || selectedOperations.contains("export"));
         context.put("genEdit", selectedOperations.contains("get") && selectedOperations.contains("set"));
         context.put("genNumericId", numericId);
+        context.put("dbKeyEnum", enumKey);
         var booleanStatus = dataFields.stream()
                 .filter(field -> "enabled".equals(field.getName()) || "status".equals(field.getName()))
                 .filter(field -> "bool".equals(field.getTypeStatement().getText().replace("?", "")))
@@ -193,14 +229,18 @@ public final class HbufCodeGenerator {
         }
         if (sql) {
             context.put("sqlTable", sqlTableName(declaration));
-            context.put("fields", sqlFields(fields, HbufSqlEnums.visibleTypes(file)));
+            context.put("fields", sqlFields(fields, visibleTypes));
             context.put("hasDbKey", key != null);
         }
 
         List<Artifact> artifacts = new ArrayList<>();
         for (Template template : TEMPLATES) {
             if (selectedTargets.contains(template.kind())) {
-                String content = render(new VelocityContext(context), template.resource());
+                String custom = projectTemplates.get(template.kind());
+                if (custom != null && !TrustedProjects.isTrusted(file.getProject())) {
+                    throw new IllegalArgumentException("Trust this project in IDEA to use its custom generation templates.");
+                }
+                String content = render(new VelocityContext(context), template, custom);
                 artifacts.add(new Artifact(template.kind(), template.language(), content, template.title()));
             }
         }
@@ -373,17 +413,30 @@ public final class HbufCodeGenerator {
         };
     }
 
-    private static String render(VelocityContext context, String templateName) {
-        InputStream stream = HbufCodeGenerator.class.getResourceAsStream("/templates/" + templateName);
-        if (stream == null) {
-            throw new IllegalStateException("Missing code generation template " + templateName);
-        }
-        try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+    private static String render(VelocityContext context, Template template, @Nullable String custom) {
+        String source = custom == null ? readTemplate(template.resource()) : custom;
+        var engine = custom == null ? ENGINE : PROJECT_TEMPLATE_ENGINE;
+        String name = custom == null ? template.resource() : "project:" + template.kind();
+        try {
             StringWriter writer = new StringWriter();
-            ENGINE.evaluate(context, writer, templateName, reader);
+            engine.evaluate(context, writer, name, source);
             return StringUtil.convertLineSeparators(writer.toString());
+        } catch (VelocityException e) {
+            if (custom == null) {
+                throw e;
+            }
+            throw new IllegalArgumentException("Custom template for " + template.title() + ": " + e.getMessage(), e);
+        }
+    }
+
+    private static String readTemplate(String name) {
+        try (InputStream stream = HbufCodeGenerator.class.getResourceAsStream("/templates/" + name)) {
+            if (stream == null) {
+                throw new IllegalStateException("Missing code generation template " + name);
+            }
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not read code generation template " + templateName, e);
+            throw new UncheckedIOException("Could not read code generation template " + name, e);
         }
     }
 }

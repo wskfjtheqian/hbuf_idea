@@ -70,15 +70,25 @@ final class PreviewFallbackHighlighter {
 
     static void highlight(DefaultStyledDocument document, int offset, String content, String language,
                           EditorColorsScheme scheme) {
+        scan(content, language, (start, end, key) -> PreviewSyntaxHighlighter.applyStyle(
+                document, offset + start, end - start, scheme.getAttributes(key)));
+    }
+
+    @FunctionalInterface
+    interface TokenConsumer {
+        void accept(int start, int end, TextAttributesKey key);
+    }
+
+    static void scan(CharSequence content, String language, TokenConsumer consumer) {
         if ("vue".equals(language)) {
             Matcher script = VUE_SCRIPT.matcher(content);
             int position = 0;
             while (script.find()) {
-                highlightMarkup(document, offset, content, position, script.start(1), scheme);
-                highlightCode(document, offset, content, script.start(1), script.end(1), TYPESCRIPT, scheme);
+                highlightMarkup(content, position, script.start(1), consumer);
+                highlightCode(content, script.start(1), script.end(1), TYPESCRIPT, consumer);
                 position = script.end(1);
             }
-            highlightMarkup(document, offset, content, position, content.length(), scheme);
+            highlightMarkup(content, position, content.length(), consumer);
             return;
         }
 
@@ -90,7 +100,7 @@ final class PreviewFallbackHighlighter {
             default -> null;
         };
         if (syntax != null) {
-            highlightCode(document, offset, content, 0, content.length(), syntax, scheme);
+            highlightCode(content, 0, content.length(), syntax, consumer);
         }
     }
 
@@ -99,13 +109,12 @@ final class PreviewFallbackHighlighter {
         return Pattern.compile(comments + "(?<string>" + string + ")|(?<number>" + NUMERIC + ")|(?<word>" + WORD + ")");
     }
 
-    private static void highlightCode(DefaultStyledDocument document, int offset, String content, int start, int end,
-                                      Syntax syntax, EditorColorsScheme scheme) {
+    private static void highlightCode(CharSequence content, int start, int end, Syntax syntax, TokenConsumer consumer) {
         Matcher matcher = syntax.pattern().matcher(content).region(start, end);
         while (matcher.find()) {
             TextAttributesKey key = codeColor(matcher, syntax);
             if (key != null) {
-                applyMatch(document, offset, scheme, matcher, key);
+                consumer.accept(matcher.start(), matcher.end(), key);
             }
         }
     }
@@ -125,8 +134,7 @@ final class PreviewFallbackHighlighter {
         return matcher.start("line") >= 0 ? LINE_COMMENT : BLOCK_COMMENT;
     }
 
-    private static void highlightMarkup(DefaultStyledDocument document, int offset, String content, int start, int end,
-                                        EditorColorsScheme scheme) {
+    private static void highlightMarkup(CharSequence content, int start, int end, TokenConsumer consumer) {
         Matcher matcher = MARKUP_TOKENS.matcher(content).region(start, end);
         while (matcher.find()) {
             TextAttributesKey key;
@@ -139,13 +147,7 @@ final class PreviewFallbackHighlighter {
             } else {
                 key = BLOCK_COMMENT;
             }
-            applyMatch(document, offset, scheme, matcher, key);
+            consumer.accept(matcher.start(), matcher.end(), key);
         }
-    }
-
-    private static void applyMatch(DefaultStyledDocument document, int offset, EditorColorsScheme scheme, Matcher matcher,
-                                   TextAttributesKey key) {
-        PreviewSyntaxHighlighter.applyStyle(document, offset + matcher.start(), matcher.end() - matcher.start(),
-                scheme.getAttributes(key));
     }
 }

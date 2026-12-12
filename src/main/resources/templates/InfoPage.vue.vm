@@ -71,8 +71,12 @@ const init = async () => {
   }
 #end
 #if ($genGet)
+#if ($dbKeyEnum)
+  const req = MgGet${dataName}Req.fromMap({"${dbIndex}": router.currentRoute.value.params.id}, "")
+#else
   const req = new MgGet${dataName}Req()
   req.${dbKeyTsName} = ${dbKeyRouteConversion}(router.currentRoute.value.params.id as string)
+#end
   await tryCatch({}, async () => {
     const resp = await ${goPackage}Api.mgGet${dataName}(req)
     initValue = resp.info ?? new ${dataName}()

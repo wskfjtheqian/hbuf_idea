@@ -106,6 +106,46 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         }
     }
 
+    public void testImportedEnumPrimaryKeyAcrossArtifacts() {
+        myFixture.addFileToProject("public.hbuf", """
+                enum Areas {
+                    // 美国
+                    usa = 1
+                }
+                """);
+        var source = (HbufFile) myFixture.addFileToProject("address.hbuf", """
+                package go = "address"
+                import "public.hbuf"
+
+                data AreasInfo {
+                    [db:name="id"; key="true"]
+                    Areas? areas_id = 1
+                }
+                """);
+
+        var artifacts = generate(source, "AreasInfo",
+                List.of("hbuf_server", "hbuf_id", "go_server", "vue_list", "vue_info"), null);
+        String hbuf = artifacts.get("hbuf_server").content();
+        String go = artifacts.get("go_server").content();
+        String list = artifacts.get("vue_list").content();
+        String info = artifacts.get("vue_info").content();
+        assertTrue(hbuf, hbuf.contains("Areas areas_id = 1"));
+        assertTrue(hbuf, hbuf.contains("Areas[] in_areas_ids = 1"));
+        assertTrue(hbuf, hbuf.contains("Areas[]? in_areas_ids = 1"));
+        assertTrue(go, go.contains("AreasId: &req.AreasId"));
+        assertFalse(go, go.contains("NextId(ctx)"));
+        assertFalse(artifacts.containsKey("hbuf_id"));
+        assertTrue(list, list.contains("const id = info.areasId?.value"));
+        assertTrue(list, list.contains("id: String(id)"));
+        assertTrue(info, info.contains("MgGetAreasInfoReq.fromMap({\"areas_id\": router.currentRoute.value.params.id}, \"\")"));
+
+        String sql = generate(source, "AreasInfo", List.of("sql"), List.of()).get("sql").content();
+        assertTrue(sql, sql.contains("id INT NOT NULL DEFAULT 0"));
+        assertTrue(sql, sql.contains("1=美国"));
+        assertTrue(sql, sql.contains("primary key (id)"));
+        assertTrue(source.getText().contains("Areas? areas_id = 1"));
+    }
+
     public void testSqlStripsLeadingUnderscoresFromTheTableNameOnly() {
         String sql = generate("LegacyMonitorChannel", List.of("sql"), List.of()).get("sql").content();
         assertTrue(sql, sql.startsWith("create table monitor_channel("));
@@ -123,6 +163,11 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
 
     private Map<String, HbufCodeGenerator.Artifact> generate(String name, List<String> targets, List<String> operations) {
         var source = (HbufFile) myFixture.configureByText("monitor.hbuf", MONITOR);
+        return generate(source, name, targets, operations);
+    }
+
+    private Map<String, HbufCodeGenerator.Artifact> generate(HbufFile source, String name, List<String> targets,
+                                                          List<String> operations) {
         List<HbufCodeGenerator.Artifact> artifacts = ReadAction.compute(
                 () -> HbufCodeGenerator.generate(source, name, targets, operations));
         return artifacts.stream().collect(Collectors.toMap(HbufCodeGenerator.Artifact::kind, Function.identity()));

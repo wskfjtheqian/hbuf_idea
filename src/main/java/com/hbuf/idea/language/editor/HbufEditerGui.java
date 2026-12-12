@@ -65,7 +65,7 @@ public class HbufEditerGui extends JPanel {
     private CancellablePromise<PreviewResult> previewTask;
     private CompletableFuture<HbufCodeInsertion.Result> insertionTask;
     private Document sourceDocument;
-    private Disposable sourceListenerLifetime;
+    private Disposable listenersLifetime;
     private final Timer refreshTimer = new Timer(150, event -> refreshCommittedSource());
     private final DocumentListener sourceListener = new DocumentListener() {
         @Override
@@ -145,12 +145,19 @@ public class HbufEditerGui extends JPanel {
     public void addNotify() {
         super.addNotify();
         if (file != null) {
-            sourceDocument = ReadAction.computeBlocking(() -> PsiDocumentManager.getInstance(file.getProject()).getDocument(file));
-            sourceListenerLifetime = Disposer.newDisposable();
-            Disposer.register(file.getProject(), sourceListenerLifetime);
+            Project project = file.getProject();
+            sourceDocument = ReadAction.computeBlocking(() -> PsiDocumentManager.getInstance(project).getDocument(file));
+            listenersLifetime = Disposer.newDisposable();
+            Disposer.register(project, listenersLifetime);
             if (sourceDocument != null) {
-                sourceDocument.addDocumentListener(sourceListener, sourceListenerLifetime);
+                sourceDocument.addDocumentListener(sourceListener, listenersLifetime);
             }
+            project.getMessageBus().connect(listenersLifetime).subscribe(HbufInsertionSettings.TEMPLATES_CHANGED,
+                    () -> ApplicationManager.getApplication().invokeLater(() -> {
+                        if (isDisplayable()) {
+                            generateCode();
+                        }
+                    }, ModalityState.nonModal()));
             refreshCommittedSource();
         }
     }
@@ -159,9 +166,9 @@ public class HbufEditerGui extends JPanel {
     public void removeNotify() {
         refreshTimer.stop();
         clearGeneration();
-        if (sourceListenerLifetime != null) {
-            Disposer.dispose(sourceListenerLifetime);
-            sourceListenerLifetime = null;
+        if (listenersLifetime != null) {
+            Disposer.dispose(listenersLifetime);
+            listenersLifetime = null;
         }
         sourceDocument = null;
         if (insertionTask != null) {
