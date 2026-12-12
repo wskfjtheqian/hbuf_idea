@@ -22,7 +22,6 @@ import com.intellij.ui.ColorUtil;
 import com.intellij.ui.OnePixelSplitter;
 import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
-import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.ui.JBUI;
@@ -32,7 +31,6 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.concurrency.CancellablePromise;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultStyledDocument;
@@ -52,6 +50,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
@@ -59,6 +58,7 @@ import java.util.concurrent.CompletionException;
 public class HbufEditerGui extends JPanel {
     private final HbufFile file;
     private final CodePreview preview = new CodePreview();
+    private final HbufDataPicker dataPicker = new HbufDataPicker(this::generateCode);
     private final Map<String, JBCheckBox> operationCheckBoxes = new LinkedHashMap<>();
     private final JButton insertCodeButton = new JButton("Insert Code…");
     private HbufCodeInsertion.Generation generation;
@@ -79,12 +79,6 @@ public class HbufEditerGui extends JPanel {
         }
     };
 
-    DefaultListModel<String> listModel = new DefaultListModel<>();
-    private String listSelected;
-    private boolean refreshingDataList;
-
-    private JList<String> dataList;
-
     public HbufEditerGui(@Nullable HbufFile file) {
         super(new BorderLayout());
         this.file = file;
@@ -93,10 +87,6 @@ public class HbufEditerGui extends JPanel {
     }
 
     private JComponent createComponent() {
-        dataList = new JBList<>(listModel);
-        dataList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JBScrollPane leftPanel = new JBScrollPane(dataList);
-
         JPanel options = new JPanel(new WrapLayout(FlowLayout.LEADING, JBUI.scale(6), JBUI.scale(3)));
         options.setBorder(JBUI.Borders.empty(5, 4));
         options.add(new JBLabel("Operations"));
@@ -109,7 +99,7 @@ public class HbufEditerGui extends JPanel {
         addOperationCheckBox(options, "status", "Status");
         JButton settings = new JButton("Settings…");
         settings.setEnabled(file != null);
-        settings.addActionListener(event -> new HbufInsertionSettingsDialog(file.getProject(), this).showAndGet());
+        settings.addActionListener(event -> HbufInsertionSettingsWindow.open(file.getProject()));
         options.add(settings);
         insertCodeButton.setEnabled(false);
         insertCodeButton.addActionListener(event -> insertGeneratedCode());
@@ -120,10 +110,8 @@ public class HbufEditerGui extends JPanel {
         rightPanel.add(new JBScrollPane(preview), BorderLayout.CENTER);
 
         OnePixelSplitter leftSplitter = new OnePixelSplitter(false, 0.3f);
-        leftSplitter.setFirstComponent(leftPanel);
+        leftSplitter.setFirstComponent(dataPicker);
         leftSplitter.setSecondComponent(rightPanel);
-
-        dataList.addListSelectionListener(this::onListSelection);
         return leftSplitter;
     }
 
@@ -132,13 +120,6 @@ public class HbufEditerGui extends JPanel {
         checkBox.addItemListener(event -> generateCode());
         operationCheckBoxes.put(operation, checkBox);
         options.add(checkBox);
-    }
-
-    private void onListSelection(ListSelectionEvent e) {
-        if (!refreshingDataList && !e.getValueIsAdjusting()) {
-            this.listSelected = dataList.getSelectedValue();
-            this.generateCode();
-        }
     }
 
     @Override
@@ -183,41 +164,31 @@ public class HbufEditerGui extends JPanel {
             return;
         }
         if (sourceDocument == null) {
-            refreshDataList(listSelected);
+            refreshDataList();
             return;
         }
         PsiDocumentManager.getInstance(file.getProject()).performForCommittedDocument(sourceDocument, () -> {
             if (isDisplayable()) {
-                refreshDataList(listSelected);
+                refreshDataList();
             }
         });
     }
 
     @Nullable String getSelectedDataName() {
-        return listSelected;
+        return dataPicker.preferredSelection();
     }
 
     void restoreSelectedDataName(@Nullable String name) {
-        listSelected = name;
+        dataPicker.restoreSelection(name);
         if (isDisplayable()) {
-            refreshDataList(name);
+            generateCode();
         }
     }
 
-    private void refreshDataList(@Nullable String name) {
-        refreshingDataList = true;
-        try {
-            listModel.clear();
-            if (file != null) {
-                var names = ReadAction.computeBlocking(() -> PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class)
-                        .stream().map(HbufDataElement::getName).toList());
-                names.forEach(listModel::addElement);
-            }
-            dataList.setSelectedValue(name, false);
-        } finally {
-            refreshingDataList = false;
-        }
-        listSelected = dataList.getSelectedValue();
+    private void refreshDataList() {
+        var names = ReadAction.computeBlocking(() -> PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class)
+                .stream().map(HbufDataElement::getName).filter(Objects::nonNull).toList());
+        dataPicker.setNames(names);
         generateCode();
     }
 
@@ -232,7 +203,8 @@ public class HbufEditerGui extends JPanel {
 
     public void generateCode() {
         clearGeneration();
-        if (file == null || listSelected == null) {
+        String selectedName = dataPicker.visibleSelection();
+        if (file == null || selectedName == null) {
             preview.showDocument(new DefaultStyledDocument(), List.of());
             return;
         }
@@ -246,7 +218,6 @@ public class HbufEditerGui extends JPanel {
 
         var project = file.getProject();
         var scheme = EditorColorsManager.getInstance().getGlobalScheme();
-        String selectedName = listSelected;
         int headingSize = preview.getFont().getSize() + 2;
         previewTask = ReadAction.nonBlocking(() -> {
                     try {
@@ -278,7 +249,7 @@ public class HbufEditerGui extends JPanel {
         if (file == null || generation == null || generation.artifacts().isEmpty() || insertionTask != null) {
             return;
         }
-        String selectedName = listSelected;
+        String selectedName = dataPicker.visibleSelection();
         insertCodeButton.setEnabled(false);
         var task = HbufCodeInsertion.confirmAndInsert(generation, this, () -> true);
         insertionTask = task;

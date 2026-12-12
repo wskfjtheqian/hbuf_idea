@@ -1,6 +1,7 @@
 package com.hbuf.idea.language.completion;
 
 import com.hbuf.idea.language.HbufIcons;
+import com.hbuf.idea.language.psi.HbufAnnotationReferenceKind;
 import com.hbuf.idea.language.psi.HbufEnumFieldElement;
 import com.hbuf.idea.language.psi.HbufStringElement;
 import com.hbuf.idea.language.psi.HbufUtil;
@@ -21,13 +22,11 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.Icon;
 
 final class HbufAnnotationValueCompletion extends CompletionProvider<CompletionParameters> {
-    private enum Kind { FORMAT, POWER, BIND, TABLE }
-
     @Override
     protected void addCompletions(@NotNull CompletionParameters parameters, @NotNull ProcessingContext context,
                                   @NotNull CompletionResultSet resultSet) {
         var literal = PsiTreeUtil.getParentOfType(parameters.getPosition(), HbufStringElement.class, false);
-        Kind kind = kindOf(literal);
+        var kind = HbufAnnotationReferenceKind.of(literal);
         if (kind == null) {
             return;
         }
@@ -43,7 +42,7 @@ final class HbufAnnotationValueCompletion extends CompletionProvider<CompletionP
             return;
         }
         var result = resultSet.withPrefixMatcher(prefix);
-        if (prefix.isEmpty() && kind != Kind.TABLE) {
+        if (prefix.isEmpty() && kind != HbufAnnotationReferenceKind.TABLE) {
             result.restartCompletionOnAnyPrefixChange();
         }
         var project = literal.getProject();
@@ -72,7 +71,7 @@ final class HbufAnnotationValueCompletion extends CompletionProvider<CompletionP
                 var enums = owner == null ? HbufUtil.findEnum(project) : HbufUtil.findEnum(project, owner);
                 for (var declaration : enums) {
                     String name = declaration.getName();
-                    boolean preferred = kind == Kind.FORMAT ? "ErrorCode".equals(name)
+                    boolean preferred = kind == HbufAnnotationReferenceKind.FORMAT ? "ErrorCode".equals(name)
                             : "AdminPower".equals(name) || "Power".equals(name);
                     addOwner(result, declaration, name, owner, HbufIcons.ENUM, preferred);
                     if (owner != null || !prefix.isEmpty() || preferred) {
@@ -87,21 +86,8 @@ final class HbufAnnotationValueCompletion extends CompletionProvider<CompletionP
     }
 
     static boolean isQualifiedValue(PsiElement position) {
-        Kind kind = kindOf(PsiTreeUtil.getParentOfType(position, HbufStringElement.class, false));
-        return kind != null && kind != Kind.TABLE;
-    }
-
-    private static @Nullable Kind kindOf(@Nullable HbufStringElement literal) {
-        if (HbufUtil.checkAnnotationValue(literal, "verify", "format")) {
-            return Kind.FORMAT;
-        }
-        if (HbufUtil.checkAnnotationValue(literal, "tag", "power")) {
-            return Kind.POWER;
-        }
-        if (HbufUtil.checkAnnotationValue(literal, "bind", "value")) {
-            return Kind.BIND;
-        }
-        return HbufUtil.checkAnnotationValue(literal, "db", "table") ? Kind.TABLE : null;
+        var kind = HbufAnnotationReferenceKind.of(PsiTreeUtil.getParentOfType(position, HbufStringElement.class, false));
+        return kind != null && kind != HbufAnnotationReferenceKind.TABLE;
     }
 
     private static void addOwner(CompletionResultSet result, PsiNamedElement element, @Nullable String name,

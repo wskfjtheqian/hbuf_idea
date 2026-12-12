@@ -2,12 +2,42 @@ package com.hbuf.idea.language.editor;
 
 import com.intellij.openapi.util.JDOMUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.util.ui.UIUtil;
 import com.intellij.util.xmlb.XmlSerializer;
 
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class HbufInsertionSettingsTest extends BasePlatformTestCase {
+    public void testInsertionPathsStayAtTopWhenEnlarged() {
+        var window = new HbufInsertionSettingsWindow(getProject());
+        try {
+            var scroll = (JScrollPane) SwingUtilities.getAncestorOfClass(
+                    JScrollPane.class, window.getPreferredFocusedComponent());
+            var form = (JComponent) scroll.getViewport().getView();
+            var heading = UIUtil.findComponentsOfType(form, JLabel.class).stream()
+                    .filter(label -> "New Files".equals(label.getText()))
+                    .findFirst().orElseThrow();
+            var preferred = form.getPreferredSize();
+
+            form.setSize(preferred);
+            form.doLayout();
+            heading.getParent().doLayout();
+            int initialY = SwingUtilities.convertPoint(heading, 0, 0, form).y;
+
+            form.setSize(preferred.width + 240, preferred.height + 240);
+            form.doLayout();
+            heading.getParent().doLayout();
+            assertEquals(initialY, SwingUtilities.convertPoint(heading, 0, 0, form).y);
+        } finally {
+            window.close();
+        }
+    }
+
     public void testReadsLegacyDestinations() throws Exception {
         var element = JDOMUtil.load("""
                 <component name="HbufCodeInsertionSettings">

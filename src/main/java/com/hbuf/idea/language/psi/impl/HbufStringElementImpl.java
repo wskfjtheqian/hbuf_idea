@@ -1,9 +1,9 @@
 package com.hbuf.idea.language.psi.impl;
 
+import com.hbuf.idea.language.psi.HbufAnnotationReferenceKind;
 import com.hbuf.idea.language.psi.HbufElementFactory;
 import com.hbuf.idea.language.psi.HbufImportElement;
 import com.hbuf.idea.language.psi.HbufStringElement;
-import com.hbuf.idea.language.psi.HbufUtil;
 import com.hbuf.idea.language.reference.DataPsiReference;
 import com.hbuf.idea.language.reference.EnumPsiReference;
 import com.hbuf.idea.language.reference.ServerMethodPsiReference;
@@ -21,7 +21,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.regex.Pattern;
 
 public class HbufStringElementImpl extends ASTWrapperPsiElement implements HbufStringElement {
-    private static final Pattern QUALIFIED_NAME = Pattern.compile("([\\p{L}][A-Za-z_0-9]*)\\.([\\p{L}][A-Za-z_0-9]*)");
+    private static final String IDENTIFIER = "[\\p{L}][A-Za-z_0-9]*";
+    private static final Pattern NAME = Pattern.compile(IDENTIFIER);
+    private static final Pattern QUALIFIED_NAME = Pattern.compile("(" + IDENTIFIER + ")\\.(" + IDENTIFIER + ")");
 
     public HbufStringElementImpl(@NotNull ASTNode node) {
         super(node);
@@ -29,7 +31,8 @@ public class HbufStringElementImpl extends ASTWrapperPsiElement implements HbufS
 
     @Override
     public @Nullable PsiReference getReference() {
-        if (getTextLength() <= 2 || !HbufUtil.checkAnnotationValue(this, "db", "table")) {
+        if (getTextLength() <= 2 || HbufAnnotationReferenceKind.of(this) != HbufAnnotationReferenceKind.TABLE
+                || !NAME.matcher(getText()).region(1, getTextLength() - 1).matches()) {
             return super.getReference();
         }
 
@@ -46,10 +49,8 @@ public class HbufStringElementImpl extends ASTWrapperPsiElement implements HbufS
         if (getTextLength() <= 2) {
             return super.getReferences();
         }
-        boolean serverBinding = HbufUtil.checkAnnotationValue(this, "bind", "value");
-        boolean enumValue = HbufUtil.checkAnnotationValue(this, "tag", "power")
-                || HbufUtil.checkAnnotationValue(this, "verify", "format");
-        if (!serverBinding && !enumValue) {
+        var kind = HbufAnnotationReferenceKind.of(this);
+        if (kind == null || kind == HbufAnnotationReferenceKind.TABLE) {
             return super.getReferences();
         }
         String text = getText();
@@ -61,7 +62,7 @@ public class HbufStringElementImpl extends ASTWrapperPsiElement implements HbufS
         var ownerRange = TextRange.create(qualified.start(1), qualified.end(1));
         var memberRange = TextRange.create(qualified.start(2), qualified.end(2));
         String ownerName = qualified.group(1);
-        if (enumValue) {
+        if (kind != HbufAnnotationReferenceKind.BIND) {
             return new PsiReference[]{enumReference(ownerRange, null), enumReference(memberRange, ownerName)};
         }
         return new PsiReference[]{

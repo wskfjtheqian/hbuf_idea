@@ -7,6 +7,8 @@ import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.Annotator;
 import com.intellij.lang.annotation.HighlightSeverity;
 import com.intellij.openapi.editor.colors.EditorColors;
+import com.intellij.openapi.project.DumbService;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiPolyVariantReference;
@@ -20,18 +22,8 @@ import java.util.Objects;
 public class HbufAnnotator implements Annotator {
     @Override
     public void annotate(@NotNull PsiElement element, @NotNull AnnotationHolder holder) {
-        if (element instanceof HbufStringElement) {
-            for (var reference : element.getReferences()) {
-                boolean navigable = reference instanceof PsiPolyVariantReference multiple
-                        ? multiple.multiResolve(false).length > 0
-                        : reference.resolve() != null;
-                if (navigable) {
-                    holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-                            .range(reference.getRangeInElement().shiftRight(element.getTextRange().getStartOffset()))
-                            .textAttributes(EditorColors.REFERENCE_HYPERLINK_COLOR)
-                            .create();
-                }
-            }
+        if (element instanceof HbufStringElement literal) {
+            checkAnnotationReferences(holder, literal);
             return;
         }
         if (element instanceof HbufFieldTypeElement) {
@@ -145,13 +137,56 @@ public class HbufAnnotator implements Annotator {
         }
     }
 
-    private void checkTable(AnnotationHolder holder, PsiElement element) {
-        String text = element.getText().substring(1, element.getText().length() - 1);
-        if (HbufUtil.findData(element.getProject(), text).isEmpty()) {
-            holder.newAnnotation(HighlightSeverity.ERROR, "Not find Data'")
-                    .range(element)
-                    .highlightType(ProblemHighlightType.ERROR)
-                    .withFix(new DataNewQuickFix(element, text))
+    private void checkAnnotationReferences(AnnotationHolder holder, HbufStringElement literal) {
+        var kind = HbufAnnotationReferenceKind.of(literal);
+        if (kind == null) {
+            return;
+        }
+        var references = literal.getReferences();
+        TextRange literalRange = literal.getTextRange();
+        if (references.length == 0) {
+            TextRange contents = new TextRange(literalRange.getStartOffset() + 1, literalRange.getEndOffset() - 1);
+            if (contents.isEmpty() && kind == HbufAnnotationReferenceKind.TABLE) {
+                // An empty table value leaves the database target implicit.
+                return;
+            }
+            String expected = switch (kind) {
+                case TABLE -> "a Data name";
+                case BIND -> "Server.Method";
+                case FORMAT, POWER -> "Enum.Member";
+            };
+            holder.newAnnotation(HighlightSeverity.ERROR, "Expected " + expected + " in " + kind.key())
+                    .range(contents.isEmpty() ? literalRange : contents)
+                    .create();
+            return;
+        }
+        if (DumbService.isDumb(literal.getProject())) {
+            return;
+        }
+
+        String text = literal.getText();
+        for (int part = 0; part < references.length; part++) {
+            var reference = references[part];
+            TextRange range = reference.getRangeInElement().shiftRight(literalRange.getStartOffset());
+            boolean resolved = reference instanceof PsiPolyVariantReference multiple
+                    ? multiple.multiResolve(false).length > 0
+                    : reference.resolve() != null;
+            if (!resolved) {
+                String target = switch (kind) {
+                    case TABLE -> "Data";
+                    case BIND -> part == 0 ? "server" : "server method";
+                    case FORMAT, POWER -> part == 0 ? "enum" : "enum member";
+                };
+                String name = reference.getRangeInElement().substring(text);
+                holder.newAnnotation(HighlightSeverity.ERROR, "Cannot resolve " + target + " '" + name + "'")
+                        .range(range)
+                        .create();
+                // A missing owner prevents its member from resolving.
+                return;
+            }
+            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                    .range(range)
+                    .textAttributes(EditorColors.REFERENCE_HYPERLINK_COLOR)
                     .create();
         }
     }
