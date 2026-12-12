@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 
 public final class HbufCodeGenerator {
@@ -75,6 +76,8 @@ public final class HbufCodeGenerator {
     );
     private static final Set<String> GO_PACKAGE_TARGETS = Set.of(
             "hbuf_server", "hbuf_manage", "go_server", "go_manage", "vue_list", "vue_info", "vue_route");
+    private static final Set<String> ROW_OPERATION_TARGETS = Set.of("hbuf_server", "go_server", "vue_list", "vue_info");
+    private static final Set<String> ROW_OPERATIONS = Set.of("get", "set", "del", "status");
     private static final Set<String> KEY_TYPES = Set.of("string", "int8", "int16", "int32", "int64",
             "uint8", "uint16", "uint32", "uint64");
     // A matched qualifier belongs to the schema, even when the table name is already normalized.
@@ -149,45 +152,37 @@ public final class HbufCodeGenerator {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Data declaration '" + dataName + "' was not found in " + file.getName()));
 
-        Set<String> selectedTargets = new LinkedHashSet<>();
-        for (String kind : TARGET_NAMES) {
-            if (requestedTargets.contains(kind) && appliesToOperations(kind, selectedOperations)) {
-                selectedTargets.add(kind);
-            }
-        }
-        String goPackage = HbufUtil.getPackageNames(file).get("go");
-        if (goPackage != null) {
-            goPackage = StringUtil.unquoteString(goPackage);
-        }
-        if (selectedTargets.stream().anyMatch(GO_PACKAGE_TARGETS::contains)
-                && (goPackage == null || !goPackage.matches("[A-Za-z_][A-Za-z0-9_]*"))) {
-            throw new IllegalArgumentException("Go, Hbuf service and Vue page/route targets need a simple package go "
-                    + "declaration in " + file.getName() + ", for example package go = \"monitor\".");
-        }
-
-        boolean sql = selectedTargets.contains("sql");
-        boolean requiresKey = requiresDatabaseKey(selectedTargets, selectedOperations);
+        Set<String> applicableTargets = requestedTargets.stream()
+                .filter(kind -> appliesToOperations(kind, selectedOperations)).collect(Collectors.toSet());
+        Set<String> builtInTargets = applicableTargets.stream()
+                .filter(kind -> projectTemplates.get(kind) == null).collect(Collectors.toSet());
+        boolean sql = applicableTargets.contains("sql");
+        boolean usesDatabaseKey = usesDatabaseKey(builtInTargets, selectedOperations);
         var dataFields = declaration.getFields();
-        var fields = (sql || requiresKey || selectedTargets.contains("hbuf_id")) ? databaseFields(dataFields) : List.<DatabaseField>of();
+        var fields = databaseFields(dataFields);
         var keys = fields.stream().filter(DatabaseField::key).toList();
-        if (keys.size() > 1) {
+        if (keys.size() > 1 && (sql || usesDatabaseKey || builtInTargets.contains("hbuf_id"))) {
             throw new IllegalArgumentException(dataName + " declares multiple database keys. Generated CRUD and SQL need a single key.");
         }
-        var key = keys.isEmpty() ? null : keys.get(0);
-        if (key == null && requiresKey) {
-            throw new IllegalArgumentException(dataName + " needs one database key marked with [db:key=\"true\"] for the selected targets and operations.");
-        }
+        var key = keys.size() == 1 ? keys.getFirst() : null;
         var keyType = key == null ? null : key.element().getTypeStatement().getTypeBase();
         boolean namedKeyType = keyType != null && keyType.getIdentName() != null;
         Map<String, PsiNamedElement> visibleTypes = sql || namedKeyType ? HbufSqlEnums.visibleTypes(file) : Map.of();
         boolean enumKey = namedKeyType && visibleTypes.get(keyType.getName()) instanceof HbufEnumElement;
-        if (key != null && (requiresKey || sql) && (keyType == null || (!enumKey && !KEY_TYPES.contains(keyType.getName())))) {
+        if (key != null && (usesDatabaseKey || sql) && (keyType == null || (!enumKey && !KEY_TYPES.contains(keyType.getName())))) {
             throw new IllegalArgumentException("Database key '" + key.element().getName() + "' in " + dataName
                     + " must use a scalar string, integer, or visible enum type for the selected targets and operations.");
         }
         boolean numericId = keyType != null && "int64".equals(keyType.getName()) && selectedOperations.contains("add");
-        if (!numericId) {
-            selectedTargets.remove("hbuf_id");
+        Set<String> builtInOperations = selectedOperations;
+        if (key == null && builtInTargets.stream().anyMatch(ROW_OPERATION_TARGETS::contains)) {
+            // Keep the generated routes, permissions and APIs aligned with the row operations the built-in templates can implement.
+            builtInOperations = selectedOperations.stream()
+                    .filter(operation -> !ROW_OPERATIONS.contains(operation)).collect(Collectors.toSet());
+        }
+        String goPackage = HbufUtil.getPackageNames(file).get("go");
+        if (goPackage != null) {
+            goPackage = StringUtil.unquoteString(goPackage);
         }
 
         VelocityContext context = new VelocityContext();
@@ -195,10 +190,8 @@ public final class HbufCodeGenerator {
         context.put("util", util);
         context.put("goPackage", goPackage);
         context.put("dataName", dataName);
-        OPERATIONS.forEach((operation, flag) -> context.put(flag, selectedOperations.contains(operation)));
-        context.put("genListQuery", selectedOperations.contains("list") || selectedOperations.contains("export"));
-        context.put("genEdit", selectedOperations.contains("get") && selectedOperations.contains("set"));
         context.put("genNumericId", numericId);
+        context.put("hasDbKey", key != null);
         context.put("dbKeyEnum", enumKey);
         var booleanStatus = dataFields.stream()
                 .filter(field -> "enabled".equals(field.getName()) || "status".equals(field.getName()))
@@ -230,19 +223,30 @@ public final class HbufCodeGenerator {
         if (sql) {
             context.put("sqlTable", sqlTableName(declaration));
             context.put("fields", sqlFields(fields, visibleTypes));
-            context.put("hasDbKey", key != null);
         }
 
         List<Artifact> artifacts = new ArrayList<>();
         for (Template template : TEMPLATES) {
-            if (selectedTargets.contains(template.kind())) {
-                String custom = projectTemplates.get(template.kind());
-                if (custom != null && !TrustedProjects.isTrusted(file.getProject())) {
-                    throw new IllegalArgumentException("Trust this project in IDEA to use its custom generation templates.");
-                }
-                String content = render(new VelocityContext(context), template, custom);
-                artifacts.add(new Artifact(template.kind(), template.language(), content, template.title()));
+            String kind = template.kind();
+            String custom = projectTemplates.get(kind);
+            Set<String> templateOperations = custom == null ? builtInOperations : selectedOperations;
+            if (!requestedTargets.contains(kind) || !appliesToOperations(kind, templateOperations)
+                    || (custom == null && "hbuf_id".equals(kind) && !numericId)) {
+                continue;
             }
+            if (GO_PACKAGE_TARGETS.contains(kind) && (goPackage == null || !goPackage.matches("[A-Za-z_][A-Za-z0-9_]*"))) {
+                throw new IllegalArgumentException("Go, Hbuf service and Vue page/route targets need a simple package go "
+                        + "declaration in " + file.getName() + ", for example package go = \"monitor\".");
+            }
+            if (custom != null && !TrustedProjects.isTrusted(file.getProject())) {
+                throw new IllegalArgumentException("Trust this project in IDEA to use its custom generation templates.");
+            }
+            var templateContext = new VelocityContext(context);
+            OPERATIONS.forEach((operation, flag) -> templateContext.put(flag, templateOperations.contains(operation)));
+            templateContext.put("genListQuery", templateOperations.contains("list") || templateOperations.contains("export"));
+            templateContext.put("genEdit", templateOperations.contains("get") && templateOperations.contains("set"));
+            String content = render(templateContext, template, custom);
+            artifacts.add(new Artifact(kind, template.language(), content, template.title()));
         }
         return List.copyOf(artifacts);
     }
@@ -258,7 +262,7 @@ public final class HbufCodeGenerator {
         };
     }
 
-    private static boolean requiresDatabaseKey(Set<String> targets, Set<String> operations) {
+    private static boolean usesDatabaseKey(Set<String> targets, Set<String> operations) {
         return targets.contains("vue_list") || targets.contains("vue_info") && operations.contains("get")
                 || targets.contains("go_server") && operations.stream().anyMatch(Set.of("add", "get", "set")::contains)
                 || targets.contains("hbuf_server") && operations.stream().anyMatch(Set.of("get", "set", "del", "status", "export")::contains);

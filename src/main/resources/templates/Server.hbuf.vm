@@ -167,9 +167,11 @@ data List${dataName}Resp {
 #end
 [db:table="${dataName}"; listAsync="parent"]
 data Export${dataName}Req:List${dataName} = 1  {
+#if ($hasDbKey)
     [db:where="AND ${dbKeyColumn} IN(?)"]
     ${dbKeyType}[]? in_${dbIndex}s = 1
 
+#end
     int32 zone_offset = 2
 }
 #if(${comment})

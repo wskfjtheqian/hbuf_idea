@@ -28,8 +28,10 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
                 telegram = 1
             }
 
-            data Response {
-                string message = 1
+            [db:]
+            [ui:form="true"]
+            data ConfigCron {
+                uint32 execute_log_save_month = 1
             }
 
             [db:name="_monitor_channel"]
@@ -95,15 +97,52 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         assertTrue(sql, sql.contains("1=机器人平台"));
     }
 
-    public void testTargetsThatRequirePrimaryKeyRejectMissingKey() {
-        String sql = generate("Response", List.of("sql"), List.of()).get("sql").content();
+    public void testKeylessDataGeneratesListAddExportAndSql() {
+        var artifacts = generate("ConfigCron", null, null);
+        String hbuf = artifacts.get("hbuf_server").content();
+        String go = artifacts.get("go_server").content();
+        String list = artifacts.get("vue_list").content();
+        String sql = artifacts.get("sql").content();
+
+        assertTrue(hbuf, hbuf.contains("ListConfigCronReq"));
+        assertTrue(hbuf, hbuf.contains("AddConfigCronReq"));
+        assertTrue(hbuf, hbuf.contains("ExportConfigCronReq:ListConfigCron"));
+        assertFalse(hbuf, hbuf.contains("[db:where="));
+        assertFalse(go, go.contains("DbUpdateChange"));
+        assertTrue(list, list.contains("mgExportConfigCron"));
+        assertFalse(list, list.contains("query.value.orderDesc ="));
+        assertTrue(sql, sql.startsWith("create table config_cron("));
         assertFalse(sql, sql.contains("primary key"));
-        try {
-            generate("Response", List.of("hbuf_server"), List.of("get"));
-            fail("Expected a diagnostic for Get without a declared database key");
-        } catch (IllegalArgumentException error) {
-            assertTrue(error.getMessage(), error.getMessage().contains("Response"));
+        assertFalse(artifacts.containsKey("hbuf_id"));
+
+        for (var artifact : artifacts.values()) {
+            String content = artifact.content();
+            assertFalse(content, content.contains("${db"));
+            for (String operation : List.of("Get", "Set", "Del", "Status")) {
+                assertFalse(content, content.contains(operation + "ConfigCron"));
+            }
         }
+    }
+
+    public void testKeylessDataCanGenerateCustomOperations() {
+        var targets = List.of("hbuf_server", "go_server", "sql");
+        var operations = List.of("get", "set");
+        var builtin = generate("ConfigCron", targets, operations);
+        assertEquals(List.of("sql"), List.copyOf(builtin.keySet()));
+
+        var source = (HbufFile) myFixture.configureByText("monitor.hbuf", MONITOR);
+        var custom = Map.of("hbuf_server", "$dataName get=$genGet set=$genSet key=$hasDbKey");
+        var artifacts = ReadAction.compute(
+                () -> HbufCodeGenerator.generate(source, "ConfigCron", targets, operations, custom));
+        assertEquals(List.of("hbuf_server", "sql"), artifacts.stream().map(HbufCodeGenerator.Artifact::kind).toList());
+        assertEquals("ConfigCron get=true set=true key=false", artifacts.getFirst().content());
+    }
+
+    public void testKeylessDataCanGenerateStandalonePermissions() {
+        var artifacts = generate("ConfigCron", List.of("hbuf_power"), List.of("get", "set"));
+        String permissions = artifacts.get("hbuf_power").content();
+        assertTrue(permissions, permissions.contains("getConfigCron"));
+        assertTrue(permissions, permissions.contains("setConfigCron"));
     }
 
     public void testImportedEnumPrimaryKeyAcrossArtifacts() {

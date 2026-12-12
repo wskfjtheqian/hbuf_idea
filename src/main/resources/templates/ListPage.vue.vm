@@ -66,7 +66,9 @@
   const query = ref<MgList${dataName}Req>(new MgList${dataName}Req())
   const ${dataName}List = ref<${dataName}[]>([])
   const total = ref<number>(0)
+#if ($hasDbKey)
   const selection = ref<${dataName}[]>([])
+#end
   const settingRef = ref<InstanceType<typeof TableColumnSetting> | null>(null);
   import {beforeTodayRange} from "@/public/time.ts";
 
@@ -83,11 +85,17 @@
   })
 #end
   beforeTodayRange(query.value, "rangeCreateTimes", 7)
+#if ($hasDbKey)
   query.value.orderDesc = "${dbIndex}"
+#end
 
   const searchForm = () => {
     tryCatch({}, async () => {
+#if ($hasDbKey)
       query.value.showFields = ${dataName}.$convertField(["${dbKeyTsName}", ...(settingRef.value?.showFields() ?? [])]);
+#else
+      query.value.showFields = ${dataName}.$convertField(settingRef.value?.showFields() ?? []);
+#end
       const resp = await ${goPackage}Api.mgList${dataName}(query.value)
       ${dataName}List.value = resp.list
       total.value = resp.total
@@ -99,9 +107,11 @@
     searchForm()
   }
 
+#if ($hasDbKey)
   const handleSelection = (list: ${dataName}[]) => {
     selection.value = list
   }
+#end
 
 #if (${genStatus} == true)
 #if ($booleanStatus)
@@ -160,7 +170,9 @@
   const handleExport = async (zoneOffset: number) => {
     await tryCatch({}, () => {
       const req = objectAssign(new MgExport${dataName}Req(), query.value);
+#if ($hasDbKey)
       req.in${dbKeyGoName}s = selection.value.map((value) => value.${dbKeyTsName}!)
+#end
       req.zoneOffset = zoneOffset
       return ${goPackage}Api.mgExport${dataName}(req)
     });
@@ -239,14 +251,17 @@
 #end
     </div>
 
-    <el-table :data="${dataName}List" @selection-change="handleSelection" stripe fit>
+    <el-table :data="${dataName}List"#if ($hasDbKey) @selection-change="handleSelection"#end stripe fit>
+#if ($hasDbKey)
       <el-table-column fixed="left" type="selection" width="30"/>
+#end
       <el-table-column fixed="left" type="index" width="50"/>
       <${util.camelToMiddleLine(${dataName}).toLowerCase()}-table-column  :setting="settingRef?.onSetting">
       </${util.camelToMiddleLine(${dataName}).toLowerCase()}-table-column>
+#if ($hasDbKey)
       <el-table-column fixed="right" :label="$t('public.operations')" width="122">
         <template #default="scope">
-#if (${genGet} == true)
+#if ($genGet)
           <span v-power="[AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()}]">
             <el-tooltip :content="$t('public.infoTips')">
               <el-button link type="primary" size="small" @click="handleInfo(scope.row)">
@@ -257,6 +272,7 @@
 #end
         </template>
       </el-table-column>
+#end
     </el-table>
     <pagination :page="query" :total="total" @search="searchForm()"/>
   </section>

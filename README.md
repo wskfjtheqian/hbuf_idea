@@ -31,6 +31,8 @@ Vue Router 追加到现有路由数组。同名路由保留原定义，并在其
 
 插入路径和模板保存在当前项目的 `.idea/hbufCodeGeneration.xml`。Generate Code、`hbuf_generate_code` 和 `hbuf_insert_code` 都使用该项目的模板。IDEA 信任项目后可执行自定义模板。用于插入的自定义产物应保持相应的 Hbuf、Go、Vue、JSON 或 SQL 结构，以便预览、合并和确认。
 
+没有 `[db:key="true"]` 的 Data 也可以生成代码。内置的行级 CRUD 产物只包含列表、新增和导出，SQL 生成普通表，自定义模板仍会收到所选操作的 `$genGet`、`$genSet` 等变量，可以用 `$hasDbKey` 判断是否有主键。
+
 ## 通过 MCP 生成和插入代码
 
 Hbuf 插件把 **Generate Code** 面板使用的生成器暴露为 MCP 工具 `hbuf_generate_code`。工具读取当前项目里的 `.hbuf` 文件和指定的 `data` 声明，并返回生成的源码。
