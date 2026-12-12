@@ -12,6 +12,7 @@ import com.intellij.openapi.editor.colors.EditorColorsManager;
 import com.intellij.openapi.editor.colors.EditorColorsScheme;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.util.Disposer;
@@ -58,7 +59,7 @@ import java.util.concurrent.CompletionException;
 public class HbufEditerGui extends JPanel {
     private final HbufFile file;
     private final CodePreview preview = new CodePreview();
-    private final HbufDataPicker dataPicker = new HbufDataPicker(this::generateCode);
+    private final HbufDataPicker dataPicker = new HbufDataPicker(this::generateCode, this::navigateToData);
     private final Map<String, JBCheckBox> operationCheckBoxes = new LinkedHashMap<>();
     private final JButton insertCodeButton = new JButton("Insert Code…");
     private HbufCodeInsertion.Generation generation;
@@ -190,6 +191,35 @@ public class HbufEditerGui extends JPanel {
                 .stream().map(HbufDataElement::getName).filter(Objects::nonNull).toList());
         dataPicker.setNames(names);
         generateCode();
+    }
+
+    private void navigateToData(String name) {
+        if (file == null || file.getProject().isDisposed()) {
+            return;
+        }
+        var project = file.getProject();
+        Runnable navigate = () -> {
+            var descriptor = ReadAction.computeBlocking(() -> {
+                var virtualFile = file.getVirtualFile();
+                if (project.isDisposed() || !file.isValid() || virtualFile == null || !virtualFile.isValid()) {
+                    return null;
+                }
+                return PsiTreeUtil.findChildrenOfAnyType(file, HbufDataElement.class).stream()
+                        .filter(data -> name.equals(data.getName()))
+                        .findFirst()
+                        .map(data -> new OpenFileDescriptor(project, virtualFile, data.getIdentName().getTextOffset())
+                                .setUseCurrentWindow(true))
+                        .orElse(null);
+            });
+            if (descriptor != null) {
+                descriptor.navigate(true);
+            }
+        };
+        if (sourceDocument == null) {
+            navigate.run();
+        } else {
+            PsiDocumentManager.getInstance(project).performForCommittedDocument(sourceDocument, navigate);
+        }
     }
 
     private void clearGeneration() {

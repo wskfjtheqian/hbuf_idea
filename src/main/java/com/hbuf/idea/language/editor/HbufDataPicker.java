@@ -1,7 +1,15 @@
 package com.hbuf.idea.language.editor;
 
+import com.intellij.icons.AllIcons;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.CommonShortcuts;
+import com.intellij.openapi.actionSystem.DefaultActionGroup;
+import com.intellij.openapi.project.DumbAwareAction;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.DocumentAdapter;
+import com.intellij.ui.DoubleClickListener;
+import com.intellij.ui.PopupHandler;
 import com.intellij.ui.SearchTextField;
 import com.intellij.ui.SimpleListCellRenderer;
 import com.intellij.ui.SimpleTextAttributes;
@@ -17,11 +25,14 @@ import javax.swing.DefaultListModel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -38,7 +49,7 @@ final class HbufDataPicker extends JPanel {
     private @Nullable String visibleSelection;
     private boolean updatingList;
 
-    HbufDataPicker(Runnable selectionChanged) {
+    HbufDataPicker(Runnable selectionChanged, Consumer<String> navigateToSource) {
         super(new BorderLayout(0, JBUI.scale(4)));
         this.selectionChanged = selectionChanged;
         setBorder(JBUI.Borders.empty(8));
@@ -67,6 +78,7 @@ final class HbufDataPicker extends JPanel {
             }
         });
         add(new JBScrollPane(list), BorderLayout.CENTER);
+        installSourceNavigation(navigateToSource);
 
         search.addDocumentListener(new DocumentAdapter() {
             @Override
@@ -88,6 +100,43 @@ final class HbufDataPicker extends JPanel {
             }
         });
         updateList(false);
+    }
+
+    private void installSourceNavigation(Consumer<String> navigateToSource) {
+        new DoubleClickListener() {
+            @Override
+            protected boolean onDoubleClick(@NotNull MouseEvent event) {
+                int index = list.locationToIndex(event.getPoint());
+                var bounds = index < 0 ? null : list.getCellBounds(index, index);
+                if (!SwingUtilities.isLeftMouseButton(event) || bounds == null || !bounds.contains(event.getPoint())) {
+                    return false;
+                }
+                navigateToSource.accept(model.get(index));
+                return true;
+            }
+        }.installOn(list);
+
+        var action = new DumbAwareAction("Go to Source", null, AllIcons.Actions.EditSource) {
+            @Override
+            public @NotNull ActionUpdateThread getActionUpdateThread() {
+                return ActionUpdateThread.EDT;
+            }
+
+            @Override
+            public void update(@NotNull AnActionEvent event) {
+                event.getPresentation().setEnabled(list.getSelectedIndex() >= 0);
+            }
+
+            @Override
+            public void actionPerformed(@NotNull AnActionEvent event) {
+                String name = list.getSelectedValue();
+                if (name != null) {
+                    navigateToSource.accept(name);
+                }
+            }
+        };
+        action.registerCustomShortcutSet(CommonShortcuts.getEditSource(), list);
+        PopupHandler.installSelectionListPopup(list, new DefaultActionGroup(action), "Hbuf.DataPicker");
     }
 
     void setNames(List<String> names) {

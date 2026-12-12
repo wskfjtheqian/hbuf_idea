@@ -19,16 +19,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(editor): support project-specific generation templates&#10;&#10;- Add Velocity template editing and per-project persistence to Generate Code settings&#10;- Apply custom templates across generation and insertion, refreshing previews when templates change&#10;- Highlight templates with their target language and guard insertion against stale template settings&#10;- Update Vue templates for enum database keys and document template customization and Java build requirements">
-      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+    <list default="true" id="afda2a2c-465a-4a2e-aeb4-1da08dfdf2c3" name="Changes" comment="feat(generator): support keyless data generation&#10;&#10;- Generate list, add, export, and SQL artifacts for data without a database key&#10;- Omit key-dependent CRUD operations from built-in templates while preserving selected operations for custom templates and standalone permissions&#10;- Document keyless data generation behavior">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/HbufAnnotator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationValueCompletion.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/completion/HbufAnnotationValueCompletion.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufDataPicker.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufDataPicker.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufEditerGui.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/editor/HbufInsertionSettingsDialog.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufStringElementImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/hbuf/idea/language/psi/impl/HbufStringElementImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/editor/HbufInsertionSettingsTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/editor/HbufInsertionSettingsTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/editor/HbufDataPickerTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/hbuf/idea/language/editor/HbufDataPickerTest.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -588,8 +584,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="fix(template): 修复导出方法中字段映射的语法错误并补充升序支持&#10;&#10;- 修复 FieldToDbName 调用中变量引用缺少 $ 符号的语法错误&#10;- 新增对 OrderAsc 字段的 FieldToDbName 转换处理&#10;- 版本号升级至 1.2.2.7" />
-    <MESSAGE value="refactor(template): 重构模板中字段转换方法调用方式&#10;&#10;- 将两次 FieldToDbName 调用合并为一次 FieldsToDbName 调用&#10;- 简化 Server.go.vm 中导出方法的排序字段转换逻辑&#10;- 项目版本号升级至 1.2.2.8" />
     <MESSAGE value="refactor(template): 重构模板中的类型引用和函数调用方式&#10;&#10;- 将 Manage.go.vm 中 App 类型引用统一改为 utils.App&#10;- 在 Server.go.vm 中新增 hsql 包导入&#10;- 将 DbInsert 方法调用添加 hsql.Insert 参数以适配新接口" />
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 提取共享代码生成器并接入 Generate Code 面板与 MCP 工具&#10;- 新增 MCP 插件扩展配置和使用文档&#10;- 升级 IntelliJ IDEA SDK 配置至 2026.2，插件最低版本调整为 262&#10;- 项目版本升级至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
     <MESSAGE value="feat(mcp): 暴露 Hbuf 代码生成为 MCP 工具&#10;&#10;- 抽取代码生成器供 Generate Code 面板和 MCP 工具共用&#10;- 新增可选 MCP Server 扩展及调用文档&#10;- 将 IntelliJ SDK 配置升级至 IDEA 2026.2，并将插件版本升至 1.3.0.1&#10;- 修复数据声明注释读取时的空指针风险" />
@@ -613,7 +607,9 @@
     <MESSAGE value="fix(generator): normalize SQL table prefixes&#10;&#10;- Strip leading underscores from SQL table names while preserving schema qualifiers, quoting, and field names&#10;- Prevent code preview lines from wrapping" />
     <MESSAGE value="feat(generator): support project-specific templates&#10;&#10;- Add per-artifact Velocity template editing and persist project templates with insertion paths&#10;- Use project templates across code generation and insertion, refresh previews on changes, and require project trust to execute them&#10;- Support enum database keys in generated Vue pages&#10;- Document template configuration in the README" />
     <MESSAGE value="feat(editor): support project-specific generation templates&#10;&#10;- Add Velocity template editing and per-project persistence to Generate Code settings&#10;- Apply custom templates across generation and insertion, refreshing previews when templates change&#10;- Highlight templates with their target language and guard insertion against stale template settings&#10;- Update Vue templates for enum database keys and document template customization and Java build requirements" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(editor): support project-specific generation templates&#10;&#10;- Add Velocity template editing and per-project persistence to Generate Code settings&#10;- Apply custom templates across generation and insertion, refreshing previews when templates change&#10;- Highlight templates with their target language and guard insertion against stale template settings&#10;- Update Vue templates for enum database keys and document template customization and Java build requirements" />
+    <MESSAGE value="feat(editor): add searchable data picker and annotation reference highlighting&#10;&#10;- Filter data declarations by text or regex, invert matches, and preserve selection across filtering&#10;- Validate annotation references to data tables, formats, powers, and server methods" />
+    <MESSAGE value="feat(generator): support keyless data generation&#10;&#10;- Generate list, add, export, and SQL artifacts for data without a database key&#10;- Omit key-dependent CRUD operations from built-in templates while preserving selected operations for custom templates and standalone permissions&#10;- Document keyless data generation behavior" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(generator): support keyless data generation&#10;&#10;- Generate list, add, export, and SQL artifacts for data without a database key&#10;- Omit key-dependent CRUD operations from built-in templates while preserving selected operations for custom templates and standalone permissions&#10;- Document keyless data generation behavior" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

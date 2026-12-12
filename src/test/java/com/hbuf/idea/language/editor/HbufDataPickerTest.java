@@ -14,7 +14,7 @@ public class HbufDataPickerTest extends BasePlatformTestCase {
     private static final List<String> NAMES = List.of("UserInfo", "UserAudit", "AuditEntry");
 
     public void testFiltersByTextRegexAndInverse() {
-        var picker = new HbufDataPicker(() -> {});
+        var picker = new HbufDataPicker(() -> {}, name -> fail("Filtering should not navigate"));
         picker.setNames(NAMES);
         var search = UIUtil.findComponentOfType(picker, SearchTextField.class);
 
@@ -36,7 +36,7 @@ public class HbufDataPickerTest extends BasePlatformTestCase {
 
     public void testRetainsSelectionWhileFilteredOut() {
         var changes = new AtomicInteger();
-        var picker = new HbufDataPicker(changes::incrementAndGet);
+        var picker = new HbufDataPicker(changes::incrementAndGet, name -> fail("Selecting should not navigate"));
         picker.restoreSelection("UserInfo");
         picker.setNames(NAMES);
         assertEquals("UserInfo", picker.visibleSelection());
