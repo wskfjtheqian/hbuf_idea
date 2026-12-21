@@ -3,7 +3,7 @@ import {onMounted, ref} from "vue";
 import {tryCatch} from "@/public/utils.ts";
 import type {FormInstance} from "element-plus";
 import NetApi from "@/public/NetApi.ts";
-#if ($genGet)
+#if ($genGet && ($hasDbKey || $genAdd))
 import router from "@/router";
 #end
 #if ($genAdd || $genEdit)
@@ -71,11 +71,13 @@ const init = async () => {
   }
 #end
 #if ($genGet)
-#if ($dbKeyEnum)
+#if ($hasDbKey && $dbKeyEnum)
   const req = MgGet${dataName}Req.fromMap({"${dbIndex}": router.currentRoute.value.params.id}, "")
 #else
   const req = new MgGet${dataName}Req()
+#if ($hasDbKey)
   req.${dbKeyTsName} = ${dbKeyRouteConversion}(router.currentRoute.value.params.id as string)
+#end
 #end
   await tryCatch({}, async () => {
     const resp = await ${goPackage}Api.mgGet${dataName}(req)
@@ -116,7 +118,9 @@ const handleSave = async () => {
   await tryCatch({}, async () => {
     const req = objectAssign(new MgSet${dataName}Req(), change)
     req.changeFields = fields
+#if ($hasDbKey)
     req.${dbKeyTsName} = form.value.${dbKeyTsName}
+#end
     await ${goPackage}Api.mgSet${dataName}(req)
   })
   EventBus.$emit("refresh${dataName}List")

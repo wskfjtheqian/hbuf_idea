@@ -8,10 +8,10 @@
 #end
   import Pagination from "@/components/Pagination.vue";
   import type {FormInstance} from "element-plus";
-#if ($genDel || $genExport || $genStatus)
+#if ($genExport || ($hasDbKey && ($genDel || $genStatus)))
   import {ElMessage, useLocale} from "element-plus";
 #end
-#if ($genDel)
+#if ($genDel && $hasDbKey)
   import {ElMessageBox} from "element-plus";
 #end
   import {RefreshLeft, Search} from "@element-plus/icons-vue";
@@ -37,19 +37,19 @@
   import {AdminPower} from "@/hbuf/power.enum";
 #end
   import {List${dataName}, ${dataName}} from "@/hbuf/${goPackage}.data";
-#if ($genStatus && !$booleanStatus)
+#if ($genStatus && $hasDbKey && !$booleanStatus)
   import {Status} from "@/hbuf/public.enum";
 #end
   import {type ${util.upperFirst(${goPackage})}Manage, ${util.upperFirst(${goPackage})}ManageClient} from "@/hbuf/${goPackage}.manage.server.ts";
   import {
     MgList${dataName}Req,
-#if ($genDel)
+#if ($genDel && $hasDbKey)
     MgDel${dataName}Req,
 #end
 #if ($genExport)
     MgExport${dataName}Req,
 #end
-#if ($genStatus)
+#if ($genStatus && $hasDbKey)
     MgStatus${dataName}Req,
 #end
   } from "@/hbuf/${goPackage}.manage.data.ts";
@@ -59,7 +59,7 @@
   import SearchLayout from "@/components/SearchLayout.vue";
 
   const ${goPackage}Api: ${util.upperFirst(${goPackage})}Manage = new ${util.upperFirst(${goPackage})}ManageClient(NetApi.instance.client)
-#if ($genDel || $genExport || $genStatus)
+#if ($genExport || ($hasDbKey && ($genDel || $genStatus)))
   const {t} = useLocale()
 #end
   const queryFormRef = ref<FormInstance>()
@@ -113,7 +113,7 @@
   }
 #end
 
-#if (${genStatus} == true)
+#if ($genStatus && $hasDbKey)
 #if ($booleanStatus)
   const handleEditStatus = async (${statusField}: boolean) => {
 #else
@@ -130,7 +130,7 @@
   }
 #end
 
-#if (${genDel} == true)
+#if ($genDel && $hasDbKey)
   const handleDelete = async () => {
     await ElMessageBox.confirm(t('public.deleteConfirm', {name: t('public.selectedItem')}))
 
@@ -145,6 +145,7 @@
 #end
 
 #if (${genGet} == true)
+#if ($hasDbKey)
   const handleInfo = (info: ${dataName}) => {
 #if ($dbKeyEnum)
     const id = info.${dbKeyTsName}?.value
@@ -164,6 +165,11 @@
       },
     })
   }
+#else
+  const handleInfo = () => {
+    router.push({name: "nav.${util.lowerFirst(${dataName})}.get"})
+  }
+#end
 #end
 
 #if (${genExport} == true)
@@ -208,8 +214,15 @@
     <div class="app-list-page-button">
       <table-column-setting ref="settingRef"/>
 
+#if ($genGet && !$hasDbKey)
+      <el-button v-power="[AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()}]"
+                 size="small" @click="handleInfo()">
+        {{ $t('public.info') }}
+      </el-button>
+#end
 #if (${genStatus} == true)
       <el-button-group v-power="[AdminPower.STATUS${util.camelToUnderline(${dataName}).toUpperCase()}]">
+#if ($hasDbKey)
 #if ($booleanStatus)
         <el-button type="warning" plain :icon="Lock" size="small" @click="handleEditStatus(false)"
                    :disabled="selection.length==0">
@@ -229,13 +242,29 @@
           {{ $t('public.enabled') }}
         </el-button>
 #end
+#else
+        <!-- TODO: Define how to identify records before enabling status changes. -->
+        <el-button type="warning" plain :icon="Lock" size="small" disabled>
+          {{ $t('public.disabled') }}
+        </el-button>
+        <el-button type="warning" plain :icon="Unlock" size="small" disabled>
+          {{ $t('public.enabled') }}
+        </el-button>
+#end
       </el-button-group>
 #end
 #if (${genDel} == true)
+#if ($hasDbKey)
       <el-button v-power="[AdminPower.DEL${util.camelToUnderline(${dataName}).toUpperCase()}]" type="danger" plain :icon="Delete" size="small"
                  @click="handleDelete()" :disabled="selection.length==0">
         {{ $t('public.delete') }}
       </el-button>
+#else
+      <!-- TODO: Define how to identify records before enabling deletion. -->
+      <el-button v-power="[AdminPower.DEL${util.camelToUnderline(${dataName}).toUpperCase()}]" type="danger" plain :icon="Delete" size="small" disabled>
+        {{ $t('public.delete') }}
+      </el-button>
+#end
 #end
 #if (${genExport} == true)
       <el-button v-power="[AdminPower.EXPORT${util.camelToUnderline(${dataName}).toUpperCase()}]" type="success" plain :icon="Download" size="small"

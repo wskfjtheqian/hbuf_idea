@@ -2,6 +2,9 @@ package internal
 
 import (
 	"context"
+#if (!$hasDbKey && ($genGet || $genSet || $genDel || $genStatus))
+	"errors"
+#end
 	"server/pkg/hbuf/${goPackage}"
 #if ($genNumericId && $goPackage != "id")
 	"server/pkg/hbuf/id"
@@ -30,12 +33,17 @@ type Server struct {
 #if (${genGet} == true)
 // Get${dataName} #if(${comment})获得${comment}#end
 func (s *Server) Get${dataName}(ctx context.Context, req *${goPackage}.Get${dataName}Req) (*${goPackage}.Get${dataName}Resp, error) {
+#if ($hasDbKey)
 	info, err := ${goPackage}.${dataName}{${dbKeyGoName}: ${dbKeyGoAddress}req.${dbKeyGoName}}.DbGet(ctx, ${goPackage}.${dataName}FieldsByName(req.GetShowFields()...)...)
 	if err != nil {
 		return nil, err
 	}
 
 	return &${goPackage}.Get${dataName}Resp{Info: info}, nil
+#else
+	// TODO: Load the Data using a project-specific lookup.
+	return nil, errors.New("Get${dataName} is not implemented")
+#end
 }
 #end
 
@@ -67,6 +75,7 @@ func (s *Server) Add${dataName}(ctx context.Context, req *${goPackage}.Add${data
 #if (${genSet} == true)
 // Set${dataName} #if(${comment})修改${comment}#end
 func (s *Server) Set${dataName}(ctx context.Context, req *${goPackage}.Set${dataName}Req) (*${goPackage}.Set${dataName}Resp, error) {
+#if ($hasDbKey)
 	changes := ${goPackage}.${dataName}FieldsByName(req.GetChangeFields()...)
 	if len(changes) == 0 {
 		return &${goPackage}.Set${dataName}Resp{}, nil
@@ -79,18 +88,27 @@ func (s *Server) Set${dataName}(ctx context.Context, req *${goPackage}.Set${data
 	}
 
 	return &${goPackage}.Set${dataName}Resp{}, nil
+#else
+	// TODO: Resolve the update target using project-specific criteria.
+	return nil, errors.New("Set${dataName} is not implemented")
+#end
 }
 #end
 
 #if (${genDel} == true)
 // Del${dataName} #if(${comment})删除${comment}#end
 func (s *Server) Del${dataName}(ctx context.Context, req *${goPackage}.Del${dataName}Req) (*${goPackage}.Del${dataName}Resp, error) {
+#if ($hasDbKey)
 	_, _, err := req.DbDel(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	return &${goPackage}.Del${dataName}Resp{}, nil
+#else
+	// TODO: Resolve the delete target using project-specific criteria.
+	return nil, errors.New("Del${dataName} is not implemented")
+#end
 }
 #end
 
@@ -124,12 +142,17 @@ func (s *Server) List${dataName}(ctx context.Context, req *${goPackage}.List${da
 #if (${genStatus} == true)
 // Status${dataName} #if(${comment})修改${comment}状态#end
 func (s *Server) Status${dataName}(ctx context.Context, req *${goPackage}.Status${dataName}Req) (*${goPackage}.Status${dataName}Resp, error) {
+#if ($hasDbKey)
 	_, _, err := req.DbSet(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	return &${goPackage}.Status${dataName}Resp{}, nil
+#else
+	// TODO: Resolve the status change target using project-specific criteria.
+	return nil, errors.New("Status${dataName} is not implemented")
+#end
 }
 #end
 

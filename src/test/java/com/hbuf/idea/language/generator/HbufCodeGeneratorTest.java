@@ -2,10 +2,13 @@ package com.hbuf.idea.language.generator;
 
 import com.hbuf.idea.language.psi.HbufFile;
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.psi.PsiErrorElement;
+import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -97,20 +100,44 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         assertTrue(sql, sql.contains("1=机器人平台"));
     }
 
-    public void testKeylessDataGeneratesListAddExportAndSql() {
+    public void testKeylessDataGeneratesAllRequestedOperations() {
         var artifacts = generate("ConfigCron", null, null);
         String hbuf = artifacts.get("hbuf_server").content();
         String go = artifacts.get("go_server").content();
         String list = artifacts.get("vue_list").content();
+        String info = artifacts.get("vue_info").content();
+        String router = artifacts.get("vue_route").content();
         String sql = artifacts.get("sql").content();
 
         assertTrue(hbuf, hbuf.contains("ListConfigCronReq"));
         assertTrue(hbuf, hbuf.contains("AddConfigCronReq"));
         assertTrue(hbuf, hbuf.contains("ExportConfigCronReq:ListConfigCron"));
+        for (String operation : List.of("Get", "Set", "Del", "Status")) {
+            String method = operation + "ConfigCron";
+            assertTrue(hbuf, hbuf.contains("data " + method + "Req"));
+            assertTrue(go, go.contains("func (s *Server) " + method + "("));
+            assertTrue(go, go.contains("errors.New(\"" + method + " is not implemented\")"));
+        }
+
+        var generated = myFixture.configureByText("generated.hbuf", hbuf);
+        assertNull(hbuf, ReadAction.compute(() -> PsiTreeUtil.findChildOfType(generated, PsiErrorElement.class)));
         assertFalse(hbuf, hbuf.contains("[db:where="));
-        assertFalse(go, go.contains("DbUpdateChange"));
+        assertFalse(hbuf, hbuf.contains("; del="));
+        assertFalse(hbuf, hbuf.contains("; set="));
+        assertFalse(hbuf, hbuf.contains("[db:set="));
+        for (String databaseMethod : List.of(".DbGet(", ".DbUpdateChange(", ".DbDel(", ".DbSet(")) {
+            assertFalse(go, go.contains(databaseMethod));
+        }
+
         assertTrue(list, list.contains("mgExportConfigCron"));
         assertFalse(list, list.contains("query.value.orderDesc ="));
+        assertFalse(list, list.contains("mgDelConfigCron("));
+        assertFalse(list, list.contains("mgStatusConfigCron("));
+        assertTrue(info, info.contains("new MgGetConfigCronReq()"));
+        assertTrue(info, info.contains("new MgSetConfigCronReq()"));
+        assertFalse(info, info.contains("params.id"));
+        assertTrue(router, router.contains("path: 'info',"));
+        assertFalse(router, router.contains(":id"));
         assertTrue(sql, sql.startsWith("create table config_cron("));
         assertFalse(sql, sql.contains("primary key"));
         assertFalse(artifacts.containsKey("hbuf_id"));
@@ -118,9 +145,6 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         for (var artifact : artifacts.values()) {
             String content = artifact.content();
             assertFalse(content, content.contains("${db"));
-            for (String operation : List.of("Get", "Set", "Del", "Status")) {
-                assertFalse(content, content.contains(operation + "ConfigCron"));
-            }
         }
     }
 
@@ -128,13 +152,13 @@ public class HbufCodeGeneratorTest extends BasePlatformTestCase {
         var targets = List.of("hbuf_server", "go_server", "sql");
         var operations = List.of("get", "set");
         var builtin = generate("ConfigCron", targets, operations);
-        assertEquals(List.of("sql"), List.copyOf(builtin.keySet()));
+        assertEquals(Set.copyOf(targets), builtin.keySet());
 
         var source = (HbufFile) myFixture.configureByText("monitor.hbuf", MONITOR);
         var custom = Map.of("hbuf_server", "$dataName get=$genGet set=$genSet key=$hasDbKey");
         var artifacts = ReadAction.compute(
                 () -> HbufCodeGenerator.generate(source, "ConfigCron", targets, operations, custom));
-        assertEquals(List.of("hbuf_server", "sql"), artifacts.stream().map(HbufCodeGenerator.Artifact::kind).toList());
+        assertEquals(targets, artifacts.stream().map(HbufCodeGenerator.Artifact::kind).toList());
         assertEquals("ConfigCron get=true set=true key=false", artifacts.getFirst().content());
     }
 

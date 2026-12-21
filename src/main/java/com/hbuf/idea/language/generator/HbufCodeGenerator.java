@@ -76,8 +76,6 @@ public final class HbufCodeGenerator {
     );
     private static final Set<String> GO_PACKAGE_TARGETS = Set.of(
             "hbuf_server", "hbuf_manage", "go_server", "go_manage", "vue_list", "vue_info", "vue_route");
-    private static final Set<String> ROW_OPERATION_TARGETS = Set.of("hbuf_server", "go_server", "vue_list", "vue_info");
-    private static final Set<String> ROW_OPERATIONS = Set.of("get", "set", "del", "status");
     private static final Set<String> KEY_TYPES = Set.of("string", "int8", "int16", "int32", "int64",
             "uint8", "uint16", "uint32", "uint64");
     // A matched qualifier belongs to the schema, even when the table name is already normalized.
@@ -174,12 +172,6 @@ public final class HbufCodeGenerator {
                     + " must use a scalar string, integer, or visible enum type for the selected targets and operations.");
         }
         boolean numericId = keyType != null && "int64".equals(keyType.getName()) && selectedOperations.contains("add");
-        Set<String> builtInOperations = selectedOperations;
-        if (key == null && builtInTargets.stream().anyMatch(ROW_OPERATION_TARGETS::contains)) {
-            // Keep the generated routes, permissions and APIs aligned with the row operations the built-in templates can implement.
-            builtInOperations = selectedOperations.stream()
-                    .filter(operation -> !ROW_OPERATIONS.contains(operation)).collect(Collectors.toSet());
-        }
         String goPackage = HbufUtil.getPackageNames(file).get("go");
         if (goPackage != null) {
             goPackage = StringUtil.unquoteString(goPackage);
@@ -190,6 +182,9 @@ public final class HbufCodeGenerator {
         context.put("util", util);
         context.put("goPackage", goPackage);
         context.put("dataName", dataName);
+        OPERATIONS.forEach((operation, flag) -> context.put(flag, selectedOperations.contains(operation)));
+        context.put("genListQuery", selectedOperations.contains("list") || selectedOperations.contains("export"));
+        context.put("genEdit", selectedOperations.contains("get") && selectedOperations.contains("set"));
         context.put("genNumericId", numericId);
         context.put("hasDbKey", key != null);
         context.put("dbKeyEnum", enumKey);
@@ -229,8 +224,7 @@ public final class HbufCodeGenerator {
         for (Template template : TEMPLATES) {
             String kind = template.kind();
             String custom = projectTemplates.get(kind);
-            Set<String> templateOperations = custom == null ? builtInOperations : selectedOperations;
-            if (!requestedTargets.contains(kind) || !appliesToOperations(kind, templateOperations)
+            if (!applicableTargets.contains(kind)
                     || (custom == null && "hbuf_id".equals(kind) && !numericId)) {
                 continue;
             }
@@ -241,11 +235,7 @@ public final class HbufCodeGenerator {
             if (custom != null && !TrustedProjects.isTrusted(file.getProject())) {
                 throw new IllegalArgumentException("Trust this project in IDEA to use its custom generation templates.");
             }
-            var templateContext = new VelocityContext(context);
-            OPERATIONS.forEach((operation, flag) -> templateContext.put(flag, templateOperations.contains(operation)));
-            templateContext.put("genListQuery", templateOperations.contains("list") || templateOperations.contains("export"));
-            templateContext.put("genEdit", templateOperations.contains("get") && templateOperations.contains("set"));
-            String content = render(templateContext, template, custom);
+            String content = render(new VelocityContext(context), template, custom);
             artifacts.add(new Artifact(kind, template.language(), content, template.title()));
         }
         return List.copyOf(artifacts);

@@ -15,7 +15,14 @@ const router = [
 #end
 #if (${genGet} == true)
                 {
+#if ($hasDbKey)
                     path: 'info/:id/:name',
+#else
+#if (!$genList)
+                    nav: true,
+#end
+                    path: 'info',
+#end
                     name: "nav.${util.lowerFirst(${dataName})}.get",
                     power: AdminPower.GET${util.camelToUnderline(${dataName}).toUpperCase()},
                     component: () => import('../views/${goPackage}/${dataName}InfoView.vue'),
