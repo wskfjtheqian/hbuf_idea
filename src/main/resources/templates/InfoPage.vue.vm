@@ -1,21 +1,21 @@
+#set($powerSuffix = $util.camelToUnderline($dataName).toUpperCase())
 <script setup lang="ts">
 import {onMounted, ref} from "vue";
-import {tryCatch} from "@/public/utils.ts";
-import type {FormInstance} from "element-plus";
 import NetApi from "@/public/NetApi.ts";
 #if ($genGet && ($hasDbKey || $genAdd))
 import router from "@/router";
 #end
 #if ($genAdd || $genEdit)
 import {goBack} from "@/router";
-import {ElMessage, useLocale} from "element-plus";
-import {objectAssign} from "@/public/utils.ts";
+import {ElMessage, type FormInstance, useLocale} from "element-plus";
+import {objectAssign, tryCatch} from "@/public/utils.ts";
 import {AdminPower} from "@/hbuf/power.enum";
 import {power} from "@/public/directive.ts";
 import {EventBus} from "@/public/event.ts";
-#end
-#if ($genEdit)
 import InputChange from "@/components/input/InputChange.vue";
+#else
+import {tryCatch} from "@/public/utils.ts";
+import type {FormInstance} from "element-plus";
 #end
 import {${dataName}} from "@/hbuf/${goPackage}.data";
 import {${dataName}FormItems} from "@/hbuf/${goPackage}.ui";
@@ -49,7 +49,7 @@ const isAdd = true
 #else
 const isAdd = false
 #end
-#if ($genEdit)
+#if ($genAdd || $genEdit)
 const inputChange = ref(false)
 #end
 
@@ -87,8 +87,8 @@ const init = async () => {
 #end
 }
 onMounted(init)
-
 #if ($genAdd)
+
 const handleAdd = async () => {
   if (!token || !await formRef.value?.validate()) return
   const initToken = token
@@ -102,8 +102,8 @@ const handleAdd = async () => {
   goBack()
 }
 #end
-
 #if ($genEdit)
+
 const handleSave = async () => {
   if (!await formRef.value?.validate()) return
   const {change, fields} = form.value.$getChangeField(initValue, "")
@@ -128,10 +128,11 @@ const handleSave = async () => {
   goBack()
 }
 #end
-
 #if ($genAdd || $genEdit)
+
 const handleReset = () => {
   form.value = initValue.clone()
+  inputChange.value = false
 }
 #end
 </script>
@@ -139,60 +140,56 @@ const handleReset = () => {
 <template>
   <el-scrollbar class="app-form-page">
     <el-form
-        ref="formRef"
-        :model="form"
-        label-width="auto"
+      ref="formRef" :model="form" label-width="auto"
 #if ($genAdd && $genEdit)
-        :disabled="isAdd ? !power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]) : !power([AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
+      :disabled="isAdd ? !power([AdminPower.ADD${powerSuffix}]) : !power([AdminPower.SET${powerSuffix}])">
 #elseif ($genAdd)
-        :disabled="!isAdd || !power([AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}])"
+      :disabled="!isAdd || !power([AdminPower.ADD${powerSuffix}])">
 #elseif ($genEdit)
-        :disabled="!power([AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}])"
+      :disabled="!power([AdminPower.SET${powerSuffix}])">
 #else
-        :disabled="true"
-#end
-    >
-#if ($genEdit)
-      <input-change v-model="inputChange">
-#end
-        <${util.camelToMiddleLine(${dataName}).toLowerCase()}-form-items :model="form" :isAdd="isAdd" />
-#if ($genEdit)
-      </input-change>
+      disabled>
 #end
 #if ($genAdd || $genEdit)
-      <el-affix position="bottom" :offset="26">
-        <el-form-item label=" ">
+      <input-change v-model="inputChange">
+#end
+        <${util.camelToMiddleLine(${dataName}).toLowerCase()}-form-items :model="form" :is-add="isAdd" />
+#if ($genAdd || $genEdit)
+        <el-affix position="bottom" :offset="26">
+          <el-form-item label=" ">
 #if ($genAdd)
-          <template v-if="isAdd">
-            <el-button type="primary" @click="handleAdd"
-                       v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]">
+            <el-button
+              v-if="isAdd" v-power="[AdminPower.ADD${powerSuffix}]" type="primary"
+              data-enter-submit @click="handleAdd">
               {{ $t('public.create') }}
             </el-button>
-            <el-button @click="handleReset" v-power="[AdminPower.ADD${util.camelToUnderline(${dataName}).toUpperCase()}]">
-              {{ $t('public.reset') }}
-            </el-button>
-          </template>
 #end
 #if ($genEdit)
-          <template v-if="!isAdd">
-            <el-button type="primary" @click="handleSave"
-                       v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">
+            <el-button
+              v-if="!isAdd" v-power="[AdminPower.SET${powerSuffix}]" type="primary"
+              data-enter-submit @click="handleSave">
               {{ $t('public.save') }}
             </el-button>
-            <el-button @click="handleReset" v-power="[AdminPower.SET${util.camelToUnderline(${dataName}).toUpperCase()}]">
+#end
+#if ($genAdd && $genEdit)
+            <el-button v-power="[isAdd ? AdminPower.ADD${powerSuffix} : AdminPower.SET${powerSuffix}]" @click="handleReset">
+#elseif ($genAdd)
+            <el-button v-if="isAdd" v-power="[AdminPower.ADD${powerSuffix}]" @click="handleReset">
+#else
+            <el-button v-power="[AdminPower.SET${powerSuffix}]" @click="handleReset">
+#end
               {{ $t('public.reset') }}
             </el-button>
-          </template>
-#end
-        </el-form-item>
-      </el-affix>
+          </el-form-item>
+        </el-affix>
+      </input-change>
 #end
     </el-form>
   </el-scrollbar>
 </template>
 
 <style scoped>
-  .el-form {
-    padding: 16px;
-  }
+.el-form {
+  padding: 16px;
+}
 </style>
