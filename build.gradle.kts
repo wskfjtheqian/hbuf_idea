@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.hbuf.idea"
-version = "1.4.0.1"
+version = "1.4.0.2"
 
 val localIdea = file(providers.gradleProperty("mcpIdePath").getOrElse("/opt/idea"))
 val ideaJavac = listOf("jbr/bin/javac", "jbr/bin/javac.exe", "jbr/Contents/Home/bin/javac")
